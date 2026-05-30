@@ -213,9 +213,10 @@ This phase produces a runnable orchestrator with stage logic stubbed, so the loo
 **Spec:** DESIGN §5 stage 4 + the tickets-audit cadence note.
 
 - [ ] **Step 1:** Distill the **ticket derivation** procedure: implementation tickets from the contracts (ticket body format, status lifecycle, dependency links).
-- [ ] **Step 2:** Write the **tickets-audit sub-procedure as its own clearly-labeled section** (this file is the single home both cadences invoke), and specify the two cadences explicitly:
-  - **Pre-code (stage-4 gate):** format, dependency sanity, fidelity-to-contracts only. Threshold: no format/dependency/fidelity errors.
-  - **Against-codebase (stage-5 between-waves + post-remediation):** full audit — silently-completed detection, stale/now-irrelevant flagging, status & dependency drift vs. the actual code. Output: close/flag/reorder actions on the backlog.
+- [ ] **Step 2:** Write the **tickets-audit sub-procedure as its own clearly-labeled section** (single home all cadences invoke) taking a **scope parameter**:
+  - **`pre-code` (stage-4 gate):** format, dependency sanity, fidelity-to-contracts only. Threshold: no format/dependency/fidelity errors.
+  - **`delta` (stage-5 per wave):** the tickets executed in this wave + tickets created during it + their **blast radius** (downstream tickets that depend on this wave's tickets, or touch the same files/modules it changed). Checks: silently-completed detection, stale/now-irrelevant flagging, status & dependency drift — scoped to that set. Define concretely how blast radius is computed (dependency edges in TICKETS.md + file overlap from the wave's commits).
+  - **`full` (end of implementation + post-remediation):** whole-backlog version of the `delta` checks. Output (all scopes): close/flag/reorder actions on the backlog.
 - [ ] **Step 3 (validate):** Coverage vs. the `tickets-audit` skill's full checklist; confirm the section is callable as a unit (Task 16 will reference it by section).
 - [ ] **Step 4 (commit).**
 
@@ -236,8 +237,8 @@ This phase produces a runnable orchestrator with stage logic stubbed, so the loo
 **Spec:** DESIGN §5 stages 5 & 7.
 
 - [ ] **Step 1:** Distill the wave logic for **autonomous, no-stop** operation as a loop:
-  `plan wave (dependency-aware) → per-ticket implement + commit → review pass → build + test/CI gate → `**`tickets-audit re-sync (invoke references/05-tickets.md §tickets-audit, against-codebase scope)`**` → next wave`, until no open implementation tickets remain. The between-waves audit closes silently-completed tickets, flags stale/now-irrelevant ones, and corrects status/dependency drift before the next wave plans.
-- [ ] **Step 2:** Define the gate: build succeeds AND tests/CI green. Specify the **remediation re-use** (stage 7 runs this same engine on codebase-audit's remediation tickets, and runs one tickets-audit re-sync after remediation).
+  `plan wave (dependency-aware) → per-ticket implement + commit → review pass → build + test/CI gate → `**`tickets-audit (references/05-tickets.md, scope=delta)`**` → next wave`, until no open implementation tickets remain. Then run **`tickets-audit (scope=full)`** once before handing off to stage 6. The per-wave `delta` audit re-syncs only the wave's tickets + created tickets + their blast radius; the closing `full` audit catches accumulated drift.
+- [ ] **Step 2:** Define the gate: build succeeds AND tests/CI green. Specify the **remediation re-use** (stage 7 runs this same engine on codebase-audit's remediation tickets, and runs one `tickets-audit (scope=full)` after remediation).
 - [ ] **Step 3 (validate):** Coverage vs. coding-run command; confirm no human-prompt steps remain (run-shape/PR decisions become DECISIONS entries) and the between-waves tickets-audit hook is present.
 - [ ] **Step 4 (commit).**
 

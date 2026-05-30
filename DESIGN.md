@@ -109,18 +109,25 @@ failure the improve loop runs up to N times, then proceeds-with-flag.
 and produces richer, research-backed versions. `kickstart` (stage 3) detects these already exist and
 drafts everything else (system/data/security/etc.) around them rather than re-drafting them.
 
-**Tickets-audit cadence (runs twice, by design):** the highest-value tickets-audit checks compare
-tickets against a *codebase*, which doesn't exist at derivation time — so the audit runs at two
-points with different scope:
-- **At derivation (stage 4):** only format, dependency sanity, and fidelity-to-contracts are
-  checkable (no code yet).
-- **Between coding waves (stage 5) and after remediation (stage 7):** the full audit runs against
-  the evolving codebase — close silently-completed tickets, flag stale or now-irrelevant ones,
-  correct status/dependency drift — *before* the next wave plans. This keeps the backlog honest as
-  the code grows, rather than auditing once against nothing. Stage 5 is therefore a loop:
-  `plan wave → implement + commit → build/test gate → tickets-audit re-sync → next wave`, until no
-  open implementation tickets remain. The tickets-audit procedure has one home
-  (`references/05-tickets.md`); both the stage-4 gate and the stage-5 between-waves step invoke it.
+**Tickets-audit cadence (scope matched to cost):** the highest-value tickets-audit checks compare
+tickets against a *codebase*, which doesn't exist at derivation time — so the audit runs at several
+points, each scoped to what's worth checking there:
+- **At derivation (stage 4):** format, dependency sanity, and fidelity-to-contracts only (no code
+  yet).
+- **After each coding wave (stage 5) — delta + blast radius:** audit only the tickets executed in
+  that wave, tickets created during it, and their *blast radius* — downstream tickets that depend on
+  this wave's work or touch the same files/modules. This catches a wave silently completing or
+  obsoleting a not-yet-touched ticket, without rescanning the whole backlog. Runs before the next
+  wave plans. A full-backlog audit every wave was rejected as too costly.
+- **Once at end of implementation (stage 5→6 boundary) and after remediation (stage 7) — full
+  backlog sweep:** cheap insurance that runs once at each boundary to catch accumulated drift the
+  per-wave deltas missed, before/after the code audit.
+
+Stage 5 is therefore a loop:
+`plan wave → implement + commit → build/test gate → tickets-audit (delta + blast radius) → next
+wave`, until no open implementation tickets remain — then one full-backlog tickets-audit before
+stage 6. The tickets-audit procedure has one home (`references/05-tickets.md`); the stage-4 gate,
+the per-wave delta, and the full sweeps all invoke it with a scope parameter.
 
 ---
 
