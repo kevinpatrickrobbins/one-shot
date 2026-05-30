@@ -1,0 +1,275 @@
+# one-shot — Design Spec
+
+> **Status:** Draft for review · **Date:** 2026-05-30
+> A self-contained, shareable skill that takes a one-line concept and autonomously runs the full
+> project lifecycle to an audited, building, test-green codebase — resuming if interrupted, and
+> parking every human-only decision instead of stopping.
+
+---
+
+## 1. Overview
+
+`one-shot` is an orchestration skill. Given a concept ("a podcast hosting platform", "an internal
+expense tool for field techs"), it drives the entire pre-launch lifecycle without human
+intervention:
+
+```
+concept → PRD → stack/infra → contracts → tickets → implementation → code audit → remediation → done
+```
+
+Each producing stage is followed by a **quality gate** (judge or audit) with a bounded auto-improve
+loop. Decisions that genuinely require a human (branding, pricing, account creation, deploy) are
+**deferred** — either a sensible placeholder is chosen and logged, or the action is queued as
+blocked and never attempted. The run is **resumable**: state lives in a file on disk, so an
+interrupted run picks up at the first incomplete stage.
+
+It is designed to be **shared as its own repo** under the **PolyForm Shield 1.0.0** license, usable
+by anyone whose assistant supports skills + subagents — no dependency on the author's private setup.
+
+---
+
+## 2. Goals & non-goals
+
+### Goals
+- One command, one concept → a working, self-audited codebase, unattended.
+- **Never stop** for a human mid-run; defer instead (placeholder + ledger, or blocked-queue).
+- **Self-contained**: no runtime dependency on other skills; procedures distilled into this repo.
+- **Portable**: subagent-driven, works anywhere the Task/subagent tool exists.
+- **Resumable**: survive interruption and context limits via on-disk run-state.
+- **Safe by default**: never creates accounts, spends money, handles secrets, or deploys.
+
+### Non-goals (v1)
+- Actual deployment, account provisioning, domain/secret handling (always deferred/blocked).
+- Multi-project or monorepo-of-services orchestration (one project per run).
+- Non-git version control.
+- Languages/stacks the implementation stage can't realistically handle unattended.
+- Replacing the author's standalone skills — this distills them, it doesn't supersede them.
+
+---
+
+## 3. Locked design decisions
+
+| Decision | Choice | Rationale |
+|----------|--------|-----------|
+| Relationship to existing skills | **Self-contained mega-skill** | Robust to drift; a no-stop pipeline can't depend on 5 skills that might prompt or change. Built by *distilling* the author's skills, not inventing. |
+| Endpoint | **Audited & remediated to green** | Full chain through codebase-audit + remediation until build/tests/CI pass. Deploy/accounts/secrets deferred. |
+| Execution engine | **Subagent-driven, portable** | Each stage runs in a fresh subagent; orchestrator stays lean; run-state on disk for resume. Works anywhere (like codebase-audit), unlike the Workflow tool. |
+| Gate failure policy | **Retry N (=3), then proceed-with-flag** | Honors "never stop"; logs unresolved issues to DECISIONS.md RISKS. Only a fatal block (e.g. code that cannot build at all) halts. |
+| Distribution | **Own repo, PolyForm Shield 1.0.0, `LICENSE.md`** | Matches the codebase-audit skill exactly. |
+
+---
+
+## 4. Repo structure
+
+```
+one-shot/
+├── LICENSE.md              # PolyForm Shield License 1.0.0
+├── README.md               # pitch, install, usage, pipeline diagram, safety/deferral model
+├── CHANGELOG.md            # version history
+├── VERSION                 # semver string
+├── SKILL.md                # the orchestrator: stage sequence, engine, state, gates, stop rules
+├── commands/
+│   └── one-shot.md         # slash-command entry point (/one-shot "<concept>" [target-dir])
+├── references/
+│   ├── 00-orchestration.md # run loop, run-state schema, resume logic, gate policy, budget
+│   ├── 01-prd.md           # distilled PRD procedure + quality rubric
+│   ├── 02-stack-infra.md   # NEW component: stack + infra selection (the only net-new logic)
+│   ├── 03-contracts.md     # distilled kickstart: contract dimensions + templates
+│   ├── 04-contracts-audit.md  # distilled contracts-audit + security-design review
+│   ├── 05-tickets.md       # ticket derivation from contracts + tickets-audit checks
+│   ├── 06-coding-run.md    # distilled coding-run wave logic
+│   ├── 07-codebase-audit.md   # distilled 27-dimension audit + remediation-ticket format
+│   └── 08-decisions-ledger.md # DECISIONS.md spec: deferrable vs blocked taxonomy, placeholder convention
+└── assets/templates/       # contract template, TICKETS.md, DECISIONS.md, run-state.json, LOGBOOK.md
+```
+
+Each `references/` file carries a **"Distilled from"** header naming the source skill and a
+**"Re-sync when"** note, so the author knows what to refresh when a source skill improves.
+
+---
+
+## 5. The pipeline
+
+The producing stage writes artifacts into the target project; the gate scores/audits them; on
+failure the improve loop runs up to N times, then proceeds-with-flag.
+
+| # | Stage | Producer (distilled from) | Gate | Key artifacts |
+|---|-------|---------------------------|------|---------------|
+| 0 | **Init** | orchestrator | — | target dir, `git init`, `.one-shot/run-state.json`, `DECISIONS.md` |
+| 1 | **PRD** | `prd` skill (autonomous) | PRD quality judge (10-dim rubric) | `docs/architecture/01-product/{definition,roadmap,market-analysis}.md` |
+| 2 | **Stack & infra** | NEW | stack-fit / cost / license audit | `docs/STACK.md`, `docs/architecture/adr/*` |
+| 3 | **Contracts** | `kickstart` (autonomous) | contracts-audit + security-design review | `docs/architecture/**`, `AGENTS.md`, `CLAUDE.md`, `docs/TICKETS.md`, `docs/LOGBOOK.md` |
+| 4 | **Derive tickets** | tickets-and-logbook | tickets-audit (drift/deps/format) | implementation tickets in `docs/TICKETS.md` |
+| 5 | **Implement** | `coding-run` | build + tests/CI green | source code, per-ticket commits |
+| 6 | **Code audit** | `codebase-audit` (27 dims) | — (produces findings) | `docs/audits/**`, remediation tickets |
+| 7 | **Remediate** | `coding-run` on remediation tickets | re-audit until clean or N | fixes, commits |
+| 8 | **Finish** | orchestrator | — | final report, DECISIONS.md queue, LOGBOOK summary |
+
+**PRD↔kickstart division:** `prd` (stage 1) owns the product contracts (definition.md, roadmap.md)
+and produces richer, research-backed versions. `kickstart` (stage 3) detects these already exist and
+drafts everything else (system/data/security/etc.) around them rather than re-drafting them.
+
+---
+
+## 6. Execution engine
+
+### 6.1 Orchestration loop
+The skill, invoked via `/one-shot "<concept>" [target-dir]`, runs this loop in the main context:
+
+1. Load or create `.one-shot/run-state.json`.
+2. Find the first stage whose status is not `done`/`flagged`.
+3. Dispatch that stage to a **fresh subagent**, pointed at its `references/` procedure, with the
+   target dir and the relevant prior artifacts named in the prompt.
+4. Read the subagent's structured result; write artifacts list + status into run-state.
+5. If the stage has a gate: dispatch gate subagent(s) (parallel where independent). If below
+   threshold, dispatch an improve subagent and re-gate, up to N times; then `proceed-with-flag`.
+6. Update run-state; loop to step 2 until all stages `done`/`flagged`, then run Finish.
+
+The orchestrator stays lean because each stage's heavy work happens in a subagent with its own
+context — this is what lets a large project run without exhausting the main context window.
+
+### 6.2 `run-state.json` schema
+```json
+{
+  "schema_version": 1,
+  "concept": "<one-line concept>",
+  "target_dir": "<absolute path>",
+  "current_stage": "contracts",
+  "budget": { "max_gate_retries": 3 },
+  "stages": {
+    "init":        { "status": "done" },
+    "prd":         { "status": "done", "gate": { "score": 4.6, "threshold": 4.0, "iterations": 1, "passed": true }, "artifacts": ["docs/architecture/01-product/definition.md", "..."] },
+    "stack_infra": { "status": "done", "gate": { "passed": true, "iterations": 2 }, "artifacts": ["docs/STACK.md"] },
+    "contracts":   { "status": "in_progress" },
+    "tickets":     { "status": "pending" },
+    "implement":   { "status": "pending" },
+    "code_audit":  { "status": "pending" },
+    "remediate":   { "status": "pending" },
+    "finish":      { "status": "pending" }
+  },
+  "flags": [
+    { "id": "R-001", "stage": "code_audit", "issue": "2 medium a11y findings unresolved after 3 passes", "severity": "medium", "logged_to": "DECISIONS.md#risks" }
+  ]
+}
+```
+**Status enum:** `pending` · `in_progress` · `done` · `flagged` (proceeded with a logged risk) ·
+`blocked` (fatal, halted). **Resume rule:** re-running re-enters at the first stage not
+`done`/`flagged`; an `in_progress` stage is restarted cleanly (its partial artifacts are
+overwritten, not appended).
+
+### 6.3 Gate policy
+- Each gate has an explicit **threshold** (e.g. PRD judge mean ≥ 4.0/5; contracts-audit = zero
+  high-severity findings; codebase-audit = zero critical/high).
+- On miss: dispatch an improve subagent with the gate's specific findings, re-gate. Up to
+  `max_gate_retries` (default 3).
+- Still missing after N → status `flagged`, issue appended to `DECISIONS.md` RISKS, pipeline
+  continues. The final report lists every flag.
+- A **fatal** block (build impossible, a stage's prerequisite artifact absent) → status `blocked`,
+  run halts with a clear report. This is the only non-stop exception.
+
+---
+
+## 7. Safety & deferral model
+
+The heart of "human-decision agnostic." Every decision the pipeline encounters is classified:
+
+### 7.1 Deferrable → choose placeholder, log, continue
+Branding/product name, marketing copy, visual-design specifics, pricing values, seed/sample data,
+non-critical config defaults, and any choice between options that are equivalent for an MVP.
+The pipeline picks a sensible default, marks it inline with a **greppable token**
+`[[DECISION D-NNN: <short> ]]`, and records it in `DECISIONS.md`.
+
+### 7.2 Blocked → never attempt, queue for human
+Account creation, payment/billing, domain purchase, real secrets/API keys/tokens, production
+deploy, sending real email/messages, modifying access controls — anything irreversible, money-
+spending, or credential-requiring. Logged as `BLOCKED` with exact instructions for the human; the
+inline reference token is `[[BLOCKED B-NNN]]`. **This mirrors the assistant's immutable safety
+rules**, which is also why the shared skill is safe for anyone to run.
+
+### 7.3 `DECISIONS.md` format
+```markdown
+# Decisions & Deferred Items
+
+## Deferred — placeholder chosen, needs human ratification
+| ID | Decision | Placeholder used | Where used | Rationale |
+|----|----------|------------------|------------|-----------|
+| D-001 | Product name | "TimeTrace" | definition.md, package.json | needs branding |
+
+## Blocked — NOT attempted, requires human action
+| ID | Action | Why blocked | What the human must do |
+|----|--------|-------------|------------------------|
+| B-001 | Deploy to Cloudflare | needs CF account + auth | `wrangler login`, then `npm run deploy` |
+
+## Risks — gate did not meet bar after N retries
+| ID | Stage | Issue | Severity |
+|----|-------|-------|----------|
+| R-001 | codebase-audit | 2 medium a11y findings unresolved | medium |
+```
+
+---
+
+## 8. The new component — stack & infra (stage 2)
+
+The only net-new logic; everything else is distilled from existing skills.
+
+**Procedure:**
+1. **Extract technical drivers** from the PRD: surfaces (web/mobile/API/CLI), scale, data shape,
+   realtime needs, auth, compliance, budget ceiling.
+2. **Map to a Cloudflare-first stack** where it fits: Pages/Workers (web + edge compute), D1
+   (relational), KV (cache/config), R2 (blob storage), Durable Objects (stateful/realtime), Queues
+   (async), Workers AI (inference). Choose **alternatives where CF doesn't fit** — e.g. heavy
+   relational → Postgres (Neon/Hyperdrive); native mobile → Swift/Kotlin; ML-heavy → Python.
+3. **Select languages/frameworks** by fit (e.g. Next.js on Pages, Hono on Workers).
+4. **Choose dependencies license-aware:** record each dependency's license; flag
+   GPL/AGPL/SSPL/commercial; prefer permissive (MIT/Apache-2.0/BSD/ISC). A product meant to ship
+   must not inherit a license landmine.
+5. **Optimize for ~$0 MVP cost:** free tiers + scale-to-zero; explicitly note the **cost cliffs**
+   (the scale at which each service starts to bill).
+6. **Output** `docs/STACK.md` + one ADR per major locked decision, with pricing/limits
+   **live-verified** (fetch current vendor pages, cite + date) — the same anti-staleness discipline
+   built into the `prd` research mode.
+
+**Gate (stack-fit / cost / license audit):** Does the stack satisfy every PRD requirement? Any
+license that blocks commercial distribution? Any cost cliff hit at MVP scale? Any materially
+simpler/cheaper option overlooked? Findings feed the improve loop.
+
+---
+
+## 9. Distillation map (what to build from)
+
+| Reference | Distilled from | Re-sync when |
+|-----------|----------------|--------------|
+| `01-prd.md` | author's `prd` skill (SKILL.md + research-mode.md + quality-rubric) | the prd skill changes |
+| `02-stack-infra.md` | **new** (may borrow from `stack-fit-audit`) | — |
+| `03-contracts.md` | `kickstart` (contract-template, contract-dimensions, bootstrap-files) | kickstart changes |
+| `04-contracts-audit.md` | `contracts-audit` skill | contracts-audit changes |
+| `05-tickets.md` | `tickets-and-logbook` + `tickets-audit` | either changes |
+| `06-coding-run.md` | `/coding-run` command | coding-run changes |
+| `07-codebase-audit.md` | `codebase-audit` skill (S:/agents/skills/codebase-audit) | codebase-audit changes |
+
+---
+
+## 10. Defaults (overridable)
+
+- **Name:** `one-shot`
+- **License:** PolyForm Shield 1.0.0 (`LICENSE.md`)
+- **Gate retry cap N:** 3
+- **Target dir:** new subdirectory named from the concept slug, `git init`'d; override with an arg.
+
+---
+
+## 11. Success criteria
+
+Given a one-line concept and nothing else, a single run produces — in a fresh git repo — a codebase
+that **builds and passes its own tests/CI**, accompanied by a research-backed PRD, audited
+architecture contracts, audited tickets, a development logbook, and a `DECISIONS.md` enumerating
+every deferred and blocked decision. The run **never attempted a blocked action**, is **resumable**
+if interrupted, and ends with a report that honestly lists what met bar and what was flagged.
+
+---
+
+## 12. Open knobs deferred to the implementation plan
+- Exact per-gate thresholds (PRD judge ≥ 4.0 is a starting point; tune with eval data).
+- Whether stage 6 (codebase-audit) reuses the full 27-dimension sweep or a cost-scaled subset for
+  small MVPs.
+- The structured-result schema each stage subagent returns to the orchestrator.
