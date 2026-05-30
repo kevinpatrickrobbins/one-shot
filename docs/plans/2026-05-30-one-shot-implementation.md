@@ -63,7 +63,8 @@ Source skills to distill from:
 - `prd`: `C:\Users\KPR\.claude\skills\prd\SKILL.md` + `references\research-mode.md`
 - `prd` rubric: `C:\Users\KPR\.claude\skills\prd-workspace\prd-quality-rubric.md`
 - `kickstart`: `C:\Users\KPR\.claude\skills\kickstart\SKILL.md` (+ its `references/`)
-- `coding-run`: `C:\Users\KPR\.claude\commands\coding-run.md`
+- `coding-run`: `C:\Users\KPR\.claude\commands\coding-run.md` (note: its Phase 4 wave-review invokes the two skills below — distill their essentials too)
+- `code-review` + `security-review`: the skills coding-run's wave review calls (distill a lighter inline checklist into `06`, for self-containment)
 - `tickets-audit`: `C:\Users\KPR\.claude\commands\tickets-audit.md`
 - `codebase-audit`: `S:\agents\skills\codebase-audit\codebase-audit-skill\` (SKILL.md + references/)
 - `contracts-audit` / `tickets-and-logbook`: shared-skills (read via the skill loader)
@@ -233,14 +234,19 @@ This phase produces a runnable orchestrator with stage logic stubbed, so the loo
 
 ### Task 16: references/06-coding-run.md
 **Files:** Create `references/06-coding-run.md`
-**Source:** `coding-run` command.
-**Spec:** DESIGN §5 stages 5 & 7.
+**Source:** `coding-run` command **+ `code-review` + `security-review` skills** (its Phase 4 invokes them).
+**Spec:** DESIGN §5 stages 5 & 7 + the audit-layering note.
 
 - [ ] **Step 1:** Distill the wave logic for **autonomous, no-stop** operation as a loop:
-  `plan wave (dependency-aware) → per-ticket implement + commit → review pass → build + test/CI gate → `**`tickets-audit (references/05-tickets.md, scope=delta)`**` → next wave`, until no open implementation tickets remain. Then run **`tickets-audit (scope=full)`** once before handing off to stage 6. The per-wave `delta` audit re-syncs only the wave's tickets + created tickets + their blast radius; the closing `full` audit catches accumulated drift.
-- [ ] **Step 2:** Define the gate: build succeeds AND tests/CI green. Specify the **remediation re-use** (stage 7 runs this same engine on codebase-audit's remediation tickets, and runs one `tickets-audit (scope=full)` after remediation).
-- [ ] **Step 3 (validate):** Coverage vs. coding-run command; confirm no human-prompt steps remain (run-shape/PR decisions become DECISIONS entries) and the between-waves tickets-audit hook is present.
-- [ ] **Step 4 (commit).**
+  `plan wave (dependency-aware) → per-ticket implement + commit → build + test/CI gate → `**`wave review`**` → remediate → `**`tickets-audit (references/05-tickets.md, scope=delta)`**` → next wave`, until no open implementation tickets remain. Then run **`tickets-audit (scope=full)`** once before handing off to stage 6.
+- [ ] **Step 2:** Write the **wave-review sub-section** (this is coding-run's Phase 4, preserved). It runs on the wave's diff and **must be self-contained** — distill a lighter inline checklist for each, NOT a call to the external skills:
+  - **code-review essentials** — correctness, bugs, drift from project patterns, cross-file consistency.
+  - **security-review essentials** — OWASP basics, authn/authz, tenant isolation (if applicable), secret handling, injection.
+  - **scoped contracts-audit** — only contracts a wave's tickets referenced (reuse `04-contracts-audit.md`).
+  This is the *light, continuous* layer; `07-codebase-audit.md` is its comprehensive superset. Note the intentional overlap in a comment so a future maintainer doesn't "dedupe" them.
+- [ ] **Step 3:** Define the gate: build succeeds AND tests/CI green. Specify the **remediation re-use** (stage 7 runs this same engine on codebase-audit's remediation tickets, then one `tickets-audit (scope=full)` after remediation).
+- [ ] **Step 4 (validate):** Coverage vs. coding-run Phases 3–9; confirm Phase 4 wave-review essentials are distilled inline (no external skill dependency), no human-prompt steps remain (run-shape/PR decisions become DECISIONS entries), and both tickets-audit hooks (delta per wave, full at end) are present.
+- [ ] **Step 5 (commit).**
 
 ### Task 17: references/07-codebase-audit.md
 **Files:** Create `references/07-codebase-audit.md`

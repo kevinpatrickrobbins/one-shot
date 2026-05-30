@@ -124,10 +124,23 @@ points, each scoped to what's worth checking there:
   per-wave deltas missed, before/after the code audit.
 
 Stage 5 is therefore a loop:
-`plan wave → implement + commit → build/test gate → tickets-audit (delta + blast radius) → next
-wave`, until no open implementation tickets remain — then one full-backlog tickets-audit before
-stage 6. The tickets-audit procedure has one home (`references/05-tickets.md`); the stage-4 gate,
-the per-wave delta, and the full sweeps all invoke it with a scope parameter.
+`plan wave → implement + commit → build/test gate → wave review (code + security + contracts-scoped)
+→ remediate → tickets-audit (delta + blast radius) → next wave`, until no open implementation
+tickets remain — then one full-backlog tickets-audit before stage 6. The tickets-audit procedure has
+one home (`references/05-tickets.md`); the stage-4 gate, the per-wave delta, and the full sweeps all
+invoke it with a scope parameter.
+
+**Audit layering (light-continuous vs. heavy-comprehensive):** coding-run's own wave loop already
+runs a *light* per-wave review on each wave's diff — `code-review` (correctness/bugs/drift) +
+`security-review` (OWASP/authz/secrets/injection) + a scoped `contracts-audit` on touched contracts —
+followed by remediation, before the wave's tickets-audit delta. The mega-skill **preserves this as
+the continuous correctness/security layer**; it is not something new to invent. The heavy
+`codebase-audit` (stage 6) is the *comprehensive* 27-dimension backstop that runs once on
+already-reviewed code — complementary, not a duplicate. **Self-containment consequence:** because
+`code-review` and `security-review` are themselves separate skills that coding-run *calls*, the
+self-contained mega-skill must distill their essentials into `references/06-coding-run.md` (a lighter
+subset of what `07-codebase-audit.md` covers comprehensively) rather than depend on those skills
+being installed.
 
 ---
 
@@ -264,7 +277,7 @@ simpler/cheaper option overlooked? Findings feed the improve loop.
 | `03-contracts.md` | `kickstart` (contract-template, contract-dimensions, bootstrap-files) | kickstart changes |
 | `04-contracts-audit.md` | `contracts-audit` skill | contracts-audit changes |
 | `05-tickets.md` | `tickets-and-logbook` + `tickets-audit` | either changes |
-| `06-coding-run.md` | `/coding-run` command | coding-run changes |
+| `06-coding-run.md` | `/coding-run` command **+ `code-review` + `security-review` skills** (distill the wave-review essentials it invokes, for self-containment) | coding-run, code-review, or security-review change |
 | `07-codebase-audit.md` | `codebase-audit` skill (S:/agents/skills/codebase-audit) | codebase-audit changes |
 
 ---
