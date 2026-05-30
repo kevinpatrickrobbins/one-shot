@@ -99,8 +99,8 @@ failure the improve loop runs up to N times, then proceeds-with-flag.
 | 1 | **PRD** | `prd` skill (autonomous) | PRD quality judge (10-dim rubric) | `docs/architecture/01-product/{definition,roadmap,market-analysis}.md` |
 | 2 | **Stack & infra** | NEW | stack-fit / cost / license audit | `docs/STACK.md`, `docs/architecture/adr/*` |
 | 3 | **Contracts** | `kickstart` (autonomous) | contracts-audit + security-design review | `docs/architecture/**`, `AGENTS.md`, `CLAUDE.md`, `docs/TICKETS.md`, `docs/LOGBOOK.md` |
-| 4 | **Derive tickets** | tickets-and-logbook | tickets-audit (drift/deps/format) | implementation tickets in `docs/TICKETS.md` |
-| 5 | **Implement** | `coding-run` | build + tests/CI green | source code, per-ticket commits |
+| 4 | **Derive tickets** | tickets-and-logbook | tickets-audit — *pre-code scope*: format, dependency sanity, contract fidelity | implementation tickets in `docs/TICKETS.md` |
+| 5 | **Implement** | `coding-run` (multi-wave) | build + tests/CI green **+ tickets-audit re-sync between waves** | source code, per-ticket commits |
 | 6 | **Code audit** | `codebase-audit` (27 dims) | — (produces findings) | `docs/audits/**`, remediation tickets |
 | 7 | **Remediate** | `coding-run` on remediation tickets | re-audit until clean or N | fixes, commits |
 | 8 | **Finish** | orchestrator | — | final report, DECISIONS.md queue, LOGBOOK summary |
@@ -108,6 +108,19 @@ failure the improve loop runs up to N times, then proceeds-with-flag.
 **PRD↔kickstart division:** `prd` (stage 1) owns the product contracts (definition.md, roadmap.md)
 and produces richer, research-backed versions. `kickstart` (stage 3) detects these already exist and
 drafts everything else (system/data/security/etc.) around them rather than re-drafting them.
+
+**Tickets-audit cadence (runs twice, by design):** the highest-value tickets-audit checks compare
+tickets against a *codebase*, which doesn't exist at derivation time — so the audit runs at two
+points with different scope:
+- **At derivation (stage 4):** only format, dependency sanity, and fidelity-to-contracts are
+  checkable (no code yet).
+- **Between coding waves (stage 5) and after remediation (stage 7):** the full audit runs against
+  the evolving codebase — close silently-completed tickets, flag stale or now-irrelevant ones,
+  correct status/dependency drift — *before* the next wave plans. This keeps the backlog honest as
+  the code grows, rather than auditing once against nothing. Stage 5 is therefore a loop:
+  `plan wave → implement + commit → build/test gate → tickets-audit re-sync → next wave`, until no
+  open implementation tickets remain. The tickets-audit procedure has one home
+  (`references/05-tickets.md`); both the stage-4 gate and the stage-5 between-waves step invoke it.
 
 ---
 

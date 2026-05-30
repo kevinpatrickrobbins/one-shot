@@ -210,11 +210,14 @@ This phase produces a runnable orchestrator with stage logic stubbed, so the loo
 ### Task 14: references/05-tickets.md
 **Files:** Create `references/05-tickets.md`
 **Source:** `tickets-and-logbook` + `tickets-audit`.
-**Spec:** DESIGN §5 stage 4.
+**Spec:** DESIGN §5 stage 4 + the tickets-audit cadence note.
 
-- [ ] **Step 1:** Distill: derive implementation tickets from the contracts (ticket body format, status lifecycle, dependency links), then the tickets-audit checks (drift vs. contracts, dependency sanity, format). Gate: tickets-audit passes (no drift/format errors).
-- [ ] **Step 2 (validate):** Coverage vs. both sources.
-- [ ] **Step 3 (commit).**
+- [ ] **Step 1:** Distill the **ticket derivation** procedure: implementation tickets from the contracts (ticket body format, status lifecycle, dependency links).
+- [ ] **Step 2:** Write the **tickets-audit sub-procedure as its own clearly-labeled section** (this file is the single home both cadences invoke), and specify the two cadences explicitly:
+  - **Pre-code (stage-4 gate):** format, dependency sanity, fidelity-to-contracts only. Threshold: no format/dependency/fidelity errors.
+  - **Against-codebase (stage-5 between-waves + post-remediation):** full audit — silently-completed detection, stale/now-irrelevant flagging, status & dependency drift vs. the actual code. Output: close/flag/reorder actions on the backlog.
+- [ ] **Step 3 (validate):** Coverage vs. the `tickets-audit` skill's full checklist; confirm the section is callable as a unit (Task 16 will reference it by section).
+- [ ] **Step 4 (commit).**
 
 ### Task 15 (Phase 2 gate): spec-complete dry-run
 **Files:** none (validation only)
@@ -232,9 +235,11 @@ This phase produces a runnable orchestrator with stage logic stubbed, so the loo
 **Source:** `coding-run` command.
 **Spec:** DESIGN §5 stages 5 & 7.
 
-- [ ] **Step 1:** Distill the wave logic for **autonomous, no-stop** operation: investigate tickets → dependency-respecting plan → per-ticket implement + commit → review pass → build + test/CI gate → close ticket. Define the gate: build succeeds AND tests/CI green. Specify the **remediation re-use** (stage 7 runs the same engine on codebase-audit's remediation tickets).
-- [ ] **Step 2 (validate):** Coverage vs. coding-run command; confirm no human-prompt steps remain (run-shape/PR decisions become DECISIONS entries).
-- [ ] **Step 3 (commit).**
+- [ ] **Step 1:** Distill the wave logic for **autonomous, no-stop** operation as a loop:
+  `plan wave (dependency-aware) → per-ticket implement + commit → review pass → build + test/CI gate → `**`tickets-audit re-sync (invoke references/05-tickets.md §tickets-audit, against-codebase scope)`**` → next wave`, until no open implementation tickets remain. The between-waves audit closes silently-completed tickets, flags stale/now-irrelevant ones, and corrects status/dependency drift before the next wave plans.
+- [ ] **Step 2:** Define the gate: build succeeds AND tests/CI green. Specify the **remediation re-use** (stage 7 runs this same engine on codebase-audit's remediation tickets, and runs one tickets-audit re-sync after remediation).
+- [ ] **Step 3 (validate):** Coverage vs. coding-run command; confirm no human-prompt steps remain (run-shape/PR decisions become DECISIONS entries) and the between-waves tickets-audit hook is present.
+- [ ] **Step 4 (commit).**
 
 ### Task 17: references/07-codebase-audit.md
 **Files:** Create `references/07-codebase-audit.md`
