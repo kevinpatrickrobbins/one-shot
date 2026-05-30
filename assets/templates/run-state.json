@@ -1,0 +1,19 @@
+{
+  "schema_version": 1,
+  "concept": "",
+  "target_dir": "",
+  "current_stage": "init",
+  "budget": { "max_gate_retries": 3, "max_remediation_cycles": 3 },
+  "stages": {
+    "init":        { "status": "pending" },
+    "prd":         { "status": "pending" },
+    "stack_infra": { "status": "pending" },
+    "contracts":   { "status": "pending" },
+    "tickets":     { "status": "pending" },
+    "implement":   { "status": "pending" },
+    "code_audit":  { "status": "pending" },
+    "remediate":   { "status": "pending" },
+    "finish":      { "status": "pending" }
+  },
+  "flags": []
+}
