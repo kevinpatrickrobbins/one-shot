@@ -175,12 +175,13 @@ This phase produces a runnable orchestrator with stage logic stubbed, so the loo
 
 ### Task 10: references/01-prd.md
 **Files:** Create `references/01-prd.md`
-**Source:** `prd` SKILL.md + research-mode.md + the quality rubric.
-**Spec:** DESIGN §5 stage 1.
+**Source:** `prd` SKILL.md + research-mode.md + the quality rubric **+ `kickstart`'s contract template/format**.
+**Spec:** DESIGN §5 stage 1 + the PRD↔kickstart ownership boundary note.
 
-- [ ] **Step 1:** Distill: the autonomous PRD procedure (no interview — research + assumptions + placeholders), the research-by-default enrichment, the consistency sweep, the two output files + market-analysis, and the **gate**: the 10-dimension judge rubric with threshold (mean ≥ 4.0, no dimension < 3). Add the "Distilled from / Re-sync when" header.
-- [ ] **Step 2 (validate):** Coverage check vs. `prd` SKILL.md §sections + research-mode classification rules + live-verification discipline.
-- [ ] **Step 3 (commit).**
+- [ ] **Step 1:** Distill the autonomous PRD procedure combining the **strongest of both skills**: from `prd` — no interview (research + assumptions + placeholders), research-by-default enrichment, the consistency sweep, market-analysis; from `kickstart` — express the outputs in the **contract format** (status header → numbered sections → files index → open questions → cross-links + review ticket). Outputs: `01-product/{definition,roadmap,market-analysis}.md`.
+- [ ] **Step 2:** State the **sole-ownership rule** explicitly in the reference: this stage owns all of `01-product/*`; downstream kickstart will not touch it. Define the **gate**: the 10-dimension judge rubric (mean ≥ 4.0, no dimension < 3). Add the "Distilled from / Re-sync when" header.
+- [ ] **Step 3 (validate):** Coverage vs. `prd` sections + research-mode classification + live-verification discipline; confirm outputs are in kickstart contract format (a stranger couldn't tell stage 1 vs stage 3 produced them).
+- [ ] **Step 4 (commit).**
 
 ### Task 11: references/02-stack-infra.md (NEW component)
 **Files:** Create `references/02-stack-infra.md`
@@ -195,9 +196,10 @@ This phase produces a runnable orchestrator with stage logic stubbed, so the loo
 **Source:** `kickstart` SKILL.md + references.
 **Spec:** DESIGN §5 stage 3, the prd↔kickstart division note.
 
-- [ ] **Step 1:** Distill: autonomous kickstart (`--autonomous` path), **detect existing product contracts from stage 1 and draft around them** (don't re-draft definition/roadmap), the contract dimensions menu, the contract template, the operational substrate (AGENTS/CLAUDE/TICKETS/LOGBOOK), and review-ticket filing.
-- [ ] **Step 2 (validate):** Coverage vs. kickstart's flow + contract-dimensions; confirm the "consume, don't re-draft product contracts" rule is explicit.
-- [ ] **Step 3 (commit).**
+- [ ] **Step 1:** Distill autonomous kickstart (`--autonomous` path): the contract dimensions menu, the contract template, the operational substrate (AGENTS/CLAUDE/TICKETS/LOGBOOK), and review-ticket filing.
+- [ ] **Step 2:** Encode the **hard pre-owned-set rule** (not "draft around"): `01-product/*`, `docs/STACK.md`, and `docs/architecture/adr/*` are produced by stages 1–2 and are **fixed inputs** — kickstart references and builds on them but **never re-drafts them and never flags them as gaps**. It drafts only the remaining contracts (02-system, 03-data, design, surface, compliance, observability).
+- [ ] **Step 3 (validate):** Coverage vs. kickstart's flow + contract-dimensions; confirm the pre-owned-set exclusion is explicit and that a dry run leaves `01-product/*` and `STACK.md` byte-identical (untouched).
+- [ ] **Step 4 (commit).**
 
 ### Task 13: references/04-contracts-audit.md
 **Files:** Create `references/04-contracts-audit.md`

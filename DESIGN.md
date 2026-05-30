@@ -98,16 +98,26 @@ failure the improve loop runs up to N times, then proceeds-with-flag.
 | 0 | **Init** | orchestrator | — | target dir, `git init`, `.one-shot/run-state.json`, `DECISIONS.md` |
 | 1 | **PRD** | `prd` skill (autonomous) | PRD quality judge (10-dim rubric) | `docs/architecture/01-product/{definition,roadmap,market-analysis}.md` |
 | 2 | **Stack & infra** | NEW | stack-fit / cost / license audit | `docs/STACK.md`, `docs/architecture/adr/*` |
-| 3 | **Contracts** | `kickstart` (autonomous) | contracts-audit + security-design review | `docs/architecture/**`, `AGENTS.md`, `CLAUDE.md`, `docs/TICKETS.md`, `docs/LOGBOOK.md` |
+| 3 | **Contracts** | `kickstart` (autonomous) | contracts-audit + security-design review | `docs/architecture/**` *(excludes 01-product + adr — pre-owned by stages 1–2)*, `AGENTS.md`, `CLAUDE.md`, `docs/TICKETS.md`, `docs/LOGBOOK.md` |
 | 4 | **Derive tickets** | tickets-and-logbook | tickets-audit — *pre-code scope*: format, dependency sanity, contract fidelity | implementation tickets in `docs/TICKETS.md` |
 | 5 | **Implement** | `coding-run` (multi-wave) | build + tests/CI green **+ tickets-audit re-sync between waves** | source code, per-ticket commits |
 | 6 | **Code audit** | `codebase-audit` (27 dims) | — (produces findings) | `docs/audits/**`, remediation tickets |
 | 7 | **Remediate** | `coding-run` on remediation tickets | re-audit until clean or N | fixes, commits |
 | 8 | **Finish** | orchestrator | — | final report, DECISIONS.md queue, LOGBOOK summary |
 
-**PRD↔kickstart division:** `prd` (stage 1) owns the product contracts (definition.md, roadmap.md)
-and produces richer, research-backed versions. `kickstart` (stage 3) detects these already exist and
-drafts everything else (system/data/security/etc.) around them rather than re-drafting them.
+**PRD↔kickstart division (hard ownership boundary — no overlap):** the PRD stage is the *sole* owner
+of `docs/architecture/01-product/*` (definition.md, roadmap.md, market-analysis.md). It does PRD work
+and only PRD work — but it does it by combining the **strongest aspects of both skills**: `prd`'s
+research-by-default, 10-dimension quality rubric, autonomous assumptions, and consistency sweep,
+*expressed in* `kickstart`'s rigorous contract format (status header → numbered sections → files index
+→ open questions → cross-links, with a review ticket). So the product contracts are both research-rich
+and format-consistent with the rest of the architecture tree. Stage 2 likewise solely owns
+`docs/STACK.md` + `docs/architecture/adr/*`. By the time `kickstart` runs (stage 3), those artifacts
+already exist: it treats `01-product/*`, `STACK.md`, and the ADRs as **pre-owned, fixed inputs** — it
+references and builds on them and **never re-drafts them or flags them as gaps**. kickstart draws the
+*remaining* contracts (02-system, 03-data, design, surface, compliance, observability) + the
+operational substrate (AGENTS.md, CLAUDE.md, TICKETS.md, LOGBOOK.md). No "detect and draft around"
+fuzziness — a clean line of ownership.
 
 **Tickets-audit cadence (scope matched to cost):** the highest-value tickets-audit checks compare
 tickets against a *codebase*, which doesn't exist at derivation time — so the audit runs at several
@@ -272,7 +282,7 @@ simpler/cheaper option overlooked? Findings feed the improve loop.
 
 | Reference | Distilled from | Re-sync when |
 |-----------|----------------|--------------|
-| `01-prd.md` | author's `prd` skill (SKILL.md + research-mode.md + quality-rubric) | the prd skill changes |
+| `01-prd.md` | author's `prd` skill (SKILL.md + research-mode.md + quality-rubric) **+ `kickstart`'s contract format/template** (product contracts must match the architecture-tree format) | prd or kickstart format changes |
 | `02-stack-infra.md` | **new** (may borrow from `stack-fit-audit`) | — |
 | `03-contracts.md` | `kickstart` (contract-template, contract-dimensions, bootstrap-files) | kickstart changes |
 | `04-contracts-audit.md` | `contracts-audit` skill | contracts-audit changes |
