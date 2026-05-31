@@ -149,6 +149,14 @@ These exist for almost every software project. The pre-owned product/ADR rows ar
 - **`02-system/system-architecture.md`** — *always.* Top-level wiring: services/workers/databases,
   how they talk, what hosts what, the trusted/untrusted boundary. The "draw the boxes" doc (ASCII or
   mermaid diagram). **Anchors on STACK.md + the ADRs** — cite them, don't re-justify the stack.
+  **Specify vendor-neutral interfaces for replaceable vendors.** Stage 2 recommends abstraction layers
+  (ports/adapters) for vendors that aren't lock-in; the contract carries that through. Where STACK.md
+  picks a replaceable vendor, the system-architecture contract (and any relevant `12-integrations/`
+  contract) defines the **vendor-neutral port** — `PaymentProvider`, `Mailer`, `AuthProvider`,
+  `BlobStore`, etc. — and names the stage-2 vendor only as the **configured adapter behind it**, never
+  hardwired throughout the design. This keeps a vendor swap a config/adapter change rather than a
+  rewrite, and keeps the contracts consistent with the STACK.md vendor decisions. (Don't re-run stage
+  2's vendor comparison — just specify the port and reference the chosen adapter.)
 - **`02-system/security.md`** — *always.* Threat model + mitigations specific to *this* product
   (account takeover, cross-user data leakage, supply-chain, etc.) and how the *chosen stack* mitigates
   each. Not "we use HTTPS" boilerplate. This is the contract the **security-design review** half of

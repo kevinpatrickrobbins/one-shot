@@ -1,10 +1,19 @@
-# Stage 2 — Stack & Infrastructure Selection
+# Stage 2 — Stack, Infrastructure & Vendor Selection
 
 > Distilled from: net-new to one-shot. Re-sync when: DESIGN.md §8 changes.
 
-This is the procedure a **fresh subagent** follows to choose the technology stack and infrastructure
-for a one-shot run, and to write it down as durable contracts. It is the **only net-new component**
-in the pipeline — every other stage distils an existing skill; this one is original logic.
+This is the procedure a **fresh subagent** follows to choose the technology stack, infrastructure,
+and **third-party vendors** for a one-shot run, and to write it down as durable contracts. It is the
+**only net-new component** in the pipeline — every other stage distils an existing skill; this one is
+original logic.
+
+**Vendor neutrality is the spine of this stage.** Infrastructure and every third-party vendor are
+chosen **on merit, not by default**: Cloudflare is a strong candidate for the infra/compute/storage
+layer where it fits, but it must *win* on cost/ease — and payments, auth, email/SMS, databases, blob
+storage, search, and analytics each get a real comparison rather than a baked-in favorite. There is
+no automatic Stripe-over-others, Neon-over-Supabase, WorkOS-over-Clerk, or Resend-over-Postmark
+preference here. Lock-in is permitted when it is genuinely the best choice — but then it is a logged,
+reasoned decision, not an accident.
 
 It runs **fully autonomously — there is no human to consult.** Where a normal architect would ask
 "do you already have an AWS account? what's the budget? do you care about vendor lock-in?", this
@@ -29,8 +38,8 @@ vs. block (`[[BLOCKED B-NNN]]`).
 
 | Artifact | What it is |
 |----------|------------|
-| `docs/STACK.md` | The locked stack: languages, frameworks, runtime/hosting, datastores, key dependencies (each with its license), the ~$0 MVP cost model, and the named cost cliffs. The single source of truth for "what is this built on and what will it cost." |
-| `docs/architecture/adr/0001-*.md` … | One **Architecture Decision Record** per *major* locked decision (runtime/hosting, primary datastore, framework, language for any non-default surface, each significant or license-sensitive dependency). ADRs are numbered from `0001`, zero-padded to 4 digits, in decision order. |
+| `docs/STACK.md` | The locked stack: languages, frameworks, runtime/hosting, datastores, **the chosen third-party vendors per capability**, key dependencies (each with its license), the ~$0 MVP cost model, and the named cost cliffs. The single source of truth for "what is this built on, which vendors does it use, and what will it cost." |
+| `docs/architecture/adr/0001-*.md` … | One **Architecture Decision Record** per *major* locked decision (runtime/hosting, primary datastore, framework, language for any non-default surface, **each third-party vendor chosen for a capability category**, each significant or license-sensitive dependency). Each vendor ADR records the 2–3-candidate comparison and the merit verdict as an overridable `[[DECISION]]`. ADRs are numbered from `0001`, zero-padded to 4 digits, in decision order. |
 
 ### 1.2 Out of scope
 
@@ -56,13 +65,33 @@ vs. block (`[[BLOCKED B-NNN]]`).
   you size the stack for Phase 1 and only note where later phases force a different choice.
 - `docs/architecture/01-product/market-analysis.md` (if present) — competitor stacks can hint at
   proven choices, but never copy a competitor's stack uncritically; fit-to-*this*-PRD wins.
+- **Optional preferences / constraints (if the run was given any)** — a stakeholder may pass
+  stack/vendor preferences via the concept, the PRD's constraints section, or an explicit
+  preferences input. Honor them when present; **decide autonomously when absent — never block on
+  their absence.** Recognized forms:
+  - **Pinned vendors** ("use Stripe", "must run on AWS", "Supabase for the DB") → treat as a fixed
+    input: adopt it, still record *why* it fits in its ADR, and skip the merit comparison for that
+    one capability (note in the ADR that it was pinned, not competed).
+  - **Region / data-residency** ("EU-only", "data stays in Canada") → a hard filter that can
+    eliminate otherwise-cheaper vendors/regions; document the constraint on every affected choice.
+  - **Open-source / self-hostable bias** → weight permissive-licensed and self-hostable options up
+    in every comparison (still pick on overall merit; record the bias as the tie-breaker when used).
+  - **Budget ceiling** → tightens which paid tiers are even on the table (default ~$0 MVP if silent).
+  - **"Avoid X"** ("no Google", "not Vercel") → an exclusion filter; the named option is off the
+    table and the ADR notes the exclusion.
+  Where preferences are silent, **infer the most defensible value and tag it `(assumed)`** — exactly
+  as for any other unstated driver (§3.1). Record honored preferences and inferred defaults alike in
+  `STACK.md` §2.
 
-**No user is available.** Apply the autonomy contract every time an architect would normally ask:
+**No user is available *to consult mid-run*.** The optional preferences above are the only stakeholder
+signal, and they are read once up front, never solicited. Apply the autonomy contract every time an
+architect would normally ask:
 
 | Situation | What a human architect would do | What this stage does instead |
 |-----------|--------------------------------|------------------------------|
-| Need to know budget ceiling, existing cloud accounts, team language skills, lock-in tolerance, expected scale | Ask the stakeholder | **Infer from the PRD** (§3.1). Default budget = **~$0 MVP** unless the PRD states otherwise. Default to the **Cloudflare-first** stack (§4) unless a driver rules it out. Record every inference as an assumption in `STACK.md` §2 and, where it's a genuine fork, as `[[DECISION D-NNN]]`. |
-| A reversible choice between near-equivalent options (Hono vs. itty-router; Drizzle vs. Kysely; which permissive UI lib) | Ask for a preference | **Pick the better-fit default**, mark it `[[DECISION D-NNN: <short>]]` at the use site (in `STACK.md` and the relevant ADR), record it for the orchestrator's `decisions` list. |
+| Need to know budget ceiling, existing cloud accounts, team language skills, lock-in tolerance, expected scale | Ask the stakeholder | **Infer from the PRD** (§3.1) and from any optional preferences (§2). Default budget = **~$0 MVP** unless stated otherwise. Record every inference as an assumption in `STACK.md` §2 and, where it's a genuine fork, as `[[DECISION D-NNN]]`. |
+| Which infra/compute/storage platform, and which vendor for a capability (payments, auth, email, DB, search, …) | Ask "do you have an account / a preference?" | **Choose on merit**, not by default: honor any pinned preference (§2); otherwise run the comparison — Cloudflare for infra (§4), each vendor by criteria (§4.3) — and pick on **fit → lowest MVP-scale cost → easiest infra** (+ regional fit, license/lock-in). Cloudflare is a frequent winner for infra but **must win, not be assumed**. Record the comparison as an overridable `[[DECISION D-NNN]]` in an ADR. |
+| A reversible choice between near-equivalent options (Hono vs. itty-router; Drizzle vs. Kysely; which permissive UI lib; which of two comparable vendors) | Ask for a preference | **Pick the better-fit default**, mark it `[[DECISION D-NNN: <short>]]` at the use site (in `STACK.md` and the relevant ADR), record it for the orchestrator's `decisions` list. |
 | A credential / money / irreversible / outside-world action (create a CF/Neon/Vercel account, register a domain, generate a real API key, deploy, add a paid plan) | Do it / ask permission | **Never attempt it.** Mark `[[BLOCKED B-NNN]]`, record it as a `blocked` decision, and continue with a *placeholder* (e.g. a `.env.example` key name, a `wrangler.toml` with a `[[d1_databases]]` binding but no real `database_id`). |
 
 **Never stop.** Run the procedure end-to-end, defer what you can't decide, block what you must not
@@ -74,15 +103,24 @@ propose decisions with local placeholders; it reconciles `DECISIONS.md`.
 ## 3. Procedure overview
 
 ```
-3a. Extract technical drivers from the PRD (§3.1) — the structured input to every later step
-3b. Map drivers → a Cloudflare-first stack, with alternatives where CF doesn't fit (§4)
-3c. Select languages & frameworks by fit (§5)
-3d. Choose dependencies license-aware (§6) — record + flag every license
-3e. Build the ~$0 MVP cost model + name the cost cliffs (§7) — pricing LIVE-VERIFIED
-3f. Write docs/STACK.md (§8.1) + one ADR per major decision (§8.2)
-3g. Run the stack-fit / cost / license self-audit (§8.3) against the GATE — fix, then return
-3h. Return the structured result (§9)
+3a. Extract technical drivers from the PRD + read any optional preferences/constraints (§3.1) —
+    the structured input to every later step
+3b. Choose the infra/compute/storage layer on merit — Cloudflare where it WINS, alternatives where
+    it doesn't fit (§4); never assume CF
+3c. Select third-party vendors by merit per capability — payments, auth, email/SMS, DB, blob, search,
+    analytics (§4.3): honor pins, else compare 2–3 real candidates on fit → cost → ease
+3d. Put replaceable vendors behind a narrow abstraction wired by config (§4.4) — reversible, no rewrite
+3e. Select languages & frameworks by fit (§5)
+3f. Choose dependencies license-aware (§6) — record + flag every license
+3g. Build the ~$0 MVP cost model + name the cost cliffs (§7) — pricing LIVE-VERIFIED
+3h. Write docs/STACK.md (§8.1) + one ADR per major decision incl. each vendor (§8.2)
+3i. Run the stack-fit / cost / license / vendor self-audit (§8.3) against the GATE — fix, then return
+3j. Return the structured result (§9)
 ```
+
+These map 1:1 onto the eight-step procedure in `DESIGN.md` §8 (drivers+preferences → infra on merit →
+vendors on merit → abstraction → languages/frameworks → license-aware deps → ~$0 cost model →
+STACK.md + ADRs), then the gate self-audit and the structured return.
 
 ### 3.1 Step 1 — Extract the technical drivers (do this first, write it down)
 
@@ -103,6 +141,11 @@ section; if the PRD is silent, infer the most likely value and tag it `(assumed)
 | **Compliance / regulatory** | §6 + §8 constraints — HIPAA, PCI-DSS, GDPR, SOC 2, COPPA, data residency | Can **forbid** certain regions/vendors, mandate encryption/audit, or force a BAA-capable provider. A hard constraint here overrides the ~$0 default. |
 | **Budget ceiling** | §8 constraints — explicit budget, or silence | Default **~$0 MVP** when silent. An explicit ceiling tightens which paid tiers are even on the table. |
 | **Distribution surface** | §1 — is the *code itself* shipped/distributed (CLI on npm, a library, an installable app, an extension), or only operated as a hosted service? | Determines how strict the **license audit** (§6) must be: code that is *distributed* inherits dependency-license obligations far more strictly than a server you merely operate. |
+| **Vendor-able capabilities** | §5 functional reqs — "take payments / subscriptions", "sign-in with Google / SSO", "send transactional email or SMS", "full-text or semantic search", "product analytics" | Each commodity capability the PRD names becomes a **capability category** to fill by **merit-based vendor selection** (§4.3) — not by a reflex favorite. Enumerate them here so none is missed. |
+
+Also fold in the **optional preferences/constraints** (§2): a pinned vendor, a region/residency rule,
+an open-source bias, a budget ceiling, or an "avoid X" exclusion each acts as a driver (or a filter on
+one) and must be carried into the relevant selection below.
 
 Write this table into `STACK.md` §1 verbatim (filled in). Everything downstream cites it. If a driver
 is `(assumed)`, it also belongs in `STACK.md` §2 assumptions and, if it's a real fork, as a
@@ -110,13 +153,26 @@ is `(assumed)`, it also belongs in `STACK.md` §2 assumptions and, if it's a rea
 
 ---
 
-## 4. Map drivers → stack (Cloudflare-first, alternatives where it doesn't fit)
+## 4. Map drivers → infrastructure & vendors (everything chosen on merit)
 
-The default posture is **Cloudflare-first**: it scales to zero, has a generous always-free tier, and
-co-locates compute + data + storage on one edge platform — which is exactly the ~$0-MVP, low-ops
-profile this pipeline targets. **But Cloudflare-first is a default, not a dogma.** Pick the CF
-primitive when it fits the driver; reach for an alternative the moment a driver lands outside CF's
-sweet spot (§4.2). Never bend a requirement to fit the platform.
+This section makes its choices on **merit, never by default**:
+
+- **§4.1–§4.2 — the infra/compute/storage layer.** Cloudflare is a strong candidate and a frequent
+  winner here, but it has to *win*, not be assumed.
+- **§4.3 — third-party vendors per capability** (payments, auth, email/SMS, DB, blob, search,
+  analytics). Each capability gets a real 2–3-candidate comparison, not a reflex favorite.
+- **§4.4 — abstraction layers** so a replaceable vendor choice is reversible without a rewrite.
+
+**The infra/compute/storage layer — Cloudflare must *win*, not be assumed.**
+Cloudflare is a **strong candidate** for this layer: it scales to zero, has a generous always-free
+tier, and co-locates compute + data + storage on one edge platform — which is exactly the ~$0-MVP,
+low-ops profile this pipeline targets. That makes it a *frequent winner*, **but it is a candidate, not
+a default.** Evaluate it the same way you evaluate any vendor (§4.3 criteria): pick a CF primitive
+when it genuinely wins on **fit → MVP-scale cost → ease** for the driver; reach for an alternative the
+moment a driver lands outside CF's sweet spot (§4.2), and honor any pinned/avoided-platform preference
+or residency constraint from §2 first. Never bend a requirement to fit the platform, and never select
+CF merely because it is the habitual choice — record *why it won* (or didn't) in the runtime/hosting
+ADR.
 
 > **Anti-staleness (critical):** the product names, free-tier limits, and prices below are a snapshot
 > **verified 2026-05-30** and are included so this procedure cites *real, current* services. They are
@@ -141,10 +197,13 @@ sweet spot (§4.2). Never bend a requirement to fit the platform.
 | Workflows / durable multi-step execution | **Workflows** (durable execution on Workers) | For long-running, multi-step, ret-on-failure orchestrations. |
 | Per-PR preview deploys | **Pages** (or Workers preview URLs) | Useful when the PRD/roadmap implies review apps. |
 
-**Default web MVP shape** (most concept→app runs land here): **Workers + a framework on Static
-Assets** for the surface, **D1** for relational data, **KV** for sessions/config, **R2** for any
-uploads, **Workers AI** only if the PRD asks for inference, **Queues + Cron** only if there's async
-work. Add Durable Objects *only* when a realtime/stateful driver demands it.
+**Common web MVP shape when CF wins the infra comparison** (where many concept→app runs land, *after*
+CF has won §4.3-style on fit/cost/ease — not a default to reach for blind): **Workers + a framework on
+Static Assets** for the surface, **D1** for relational data, **KV** for sessions/config, **R2** for
+any uploads, **Workers AI** only if the PRD asks for inference, **Queues + Cron** only if there's
+async work. Add Durable Objects *only* when a realtime/stateful driver demands it. If a §2 preference
+pins a different platform or a driver in §4.2 rules CF out, this shape does not apply — choose the
+winner instead.
 
 ### 4.2 Where Cloudflare does NOT fit — choose the alternative (decision rules)
 
@@ -158,12 +217,89 @@ the trade-off recorded.
 | **Desktop app** | **Tauri** (Rust+web, light) or **Electron** (heavier) | Same: CF is not a desktop runtime. |
 | **ML-heavy** (custom models, training, GPU, heavy Python ML stack, large/proprietary models) | A **Python** service (FastAPI) on a container/GPU host, or a managed inference API; Workers AI only for the standard-model slice | Workers AI covers hosted open models, not arbitrary Python ML or training. |
 | **Long-running compute** (minutes–hours per request, heavy CPU/RAM, ffmpeg/video transcode, large batch) | A **container/VM** worker (Cloudflare Containers if it fits, else a small container host) triggered via Queues | Workers have CPU-time limits per invocation; sustained heavy compute belongs in a container. |
-| **A mature managed primitive CF lacks** that the PRD hard-requires (e.g. a specific managed search engine, a specific payments/billing platform, transactional email) | The **best-of-breed managed service** (e.g. transactional email via a provider; payments via a PCI-compliant processor), integrated from Workers | Don't reimplement a commodity. Integrate it; record the integration as an ADR (Stage 3 will write the integration contract). Provisioning/keys are **blocked** (§7). |
-| **A compliance/residency rule** that CF's model can't satisfy as needed | The provider/region that can (and document the constraint) | A hard compliance constraint overrides the ~$0 default. |
+| **A commodity capability CF doesn't natively provide** that the PRD requires (payments/billing, transactional email/SMS, managed full-text/semantic search, third-party auth/SSO, product analytics) | The vendor that **wins the merit comparison in §4.3** for that capability, integrated from Workers | Don't reimplement a commodity, and don't reflex-pick the famous name — run §4.3. Record the choice + comparison as an ADR (Stage 3 writes the integration contract). Provisioning/keys are **blocked** (§7). |
+| **A compliance/residency rule** that CF's model can't satisfy as needed | The provider/region that can (and document the constraint) | A hard compliance/residency constraint (often from a §2 preference) overrides the ~$0 default. |
 
-When you do leave CF for one component, **keep the rest CF where it still fits** (e.g. Postgres on Neon
-+ Hyperdrive, but Workers for compute and R2 for blobs). A hybrid is normal and good; a wholesale jump
-off CF should be justified by *multiple* drivers, recorded in an ADR.
+When you do leave CF for one component, **keep the rest CF where it still wins** (e.g. Postgres on Neon
+or Supabase + Hyperdrive — itself chosen by §4.3 — but Workers for compute and R2 for blobs). A hybrid
+is normal and good; a wholesale jump off CF should be justified by *multiple* drivers, recorded in an
+ADR.
+
+---
+
+### 4.3 Select third-party vendors by merit (no baked-in favoritism)
+
+For **every commodity capability** the PRD names that isn't covered by the infra layer above —
+**payments, auth/SSO, transactional email/SMS, the primary database, blob storage, search, analytics,
+and the like** — pick the vendor on **merit, not by reflex**. There is **no default winner**: not
+Stripe for payments, not Neon over Supabase (or vice versa), not WorkOS over Clerk, not Resend over
+Postmark. Each is a fresh comparison driven by *this* PRD.
+
+**Per-capability procedure:**
+
+1. **Honor a pin first.** If a §2 preference pins a vendor for this capability, adopt it: record in
+   the ADR that it was *pinned* (not competed), and still note why it fits and what it costs. Skip the
+   comparison for that one capability only. Likewise apply any "avoid X" exclusion and any
+   region/residency filter before enumerating.
+2. **Enumerate 2–3 REAL, current candidates** — actual named products you have verified exist
+   (live-verify per §7.1, same discipline as pricing; don't list a vendor from stale memory). Examples
+   of the *kind* of candidate set (illustrative, **not** a ranking — re-derive per PRD):
+   - Payments / billing → Stripe · Paddle (merchant-of-record) · Lemon Squeezy (MoR)
+   - Auth / SSO → Clerk · WorkOS · Auth0 · Supabase Auth · a self-hosted option (e.g. Keycloak)
+   - Transactional email → Resend · Postmark · SendGrid · Amazon SES
+   - SMS / messaging → Twilio · MessageBird · Amazon SNS
+   - Primary relational DB → Neon · Supabase · PlanetScale · Turso (+ Cloudflare D1 as the infra-layer option)
+   - Blob / object storage → Cloudflare R2 · Amazon S3 · Backblaze B2
+   - Search → Typesense · Meilisearch (self-hostable) · Algolia · Elastic/OpenSearch
+   - Analytics → PostHog · Plausible · Umami (self-hostable) · GA4
+3. **Score each candidate on the merit criteria, in this priority order:**
+
+   | Priority | Criterion | What "wins" looks like |
+   |----------|-----------|------------------------|
+   | 1 | **Fit** | Actually covers the PRD requirement (and the Phase-1 roadmap), with the integration model the surfaces need. A vendor that doesn't fit is out regardless of price. |
+   | 2 | **Lowest MVP-scale cost** | Cheapest at the §3.1 launch scale — ideally a free tier that scales to zero (same ~$0-MVP target and cost-cliff discipline as §7). |
+   | 3 | **Easiest infrastructure** | Least operational burden / simplest integration from the chosen compute layer (managed > self-run for a solo/unattended build, unless an open-source bias or cost says otherwise). |
+   | + | **Regional / residency fit** | Can serve the required regions and satisfy any data-residency constraint (§2). A hard residency rule is a filter, not a tie-breaker. |
+   | + | **License / lock-in** | Permissive/self-hostable and low-lock-in preferred (esp. under an open-source bias); proprietary lock-in is allowed only when it clearly wins overall — and is then a logged, reasoned `[[DECISION]]`. |
+
+4. **Pick the winner and record the comparison in an ADR** as an overridable
+   `[[DECISION D-NNN: <capability> = <winner> over <runners-up> because <fit/cost/ease verdict>]]`.
+   The ADR's "Alternatives considered" table *is* the candidate scoring (§8.2). Add the vendor to
+   `STACK.md` §2 (stack overview) and, if it ships client code or a runtime SDK, screen that SDK's
+   license in §6.
+5. **Never provision.** Choosing a vendor never creates an account, key, or paid plan — those stay
+   **`[[BLOCKED B-NNN]]`** with a placeholder (`.env.example` key name, config stub), exactly as §7
+   requires. The decision is "we will use vendor X"; the provisioning is the human's.
+
+A genuinely best-fit proprietary vendor with real lock-in is **acceptable** — the rule is not "always
+avoid lock-in," it's "lock-in must be *earned* by winning the comparison and *recorded* as a reasoned
+decision, never slid in as a default."
+
+### 4.4 Put replaceable vendors behind an abstraction (reversible by config)
+
+A merit-based choice is only truly reversible if swapping the vendor doesn't mean a rewrite. For every
+**replaceable** vendor — the classic swappable commodity services: **payment provider, mailer, SMS
+sender, auth provider, blob store, search** — define a **narrow internal interface (a port)** and wire
+the concrete vendor behind it as an **adapter selected by config/environment**:
+
+- Define the capability as a small interface the app depends on, e.g. `PaymentProvider`, `Mailer`,
+  `SmsSender`, `AuthProvider`, `BlobStore`, `SearchIndex` — only the operations the app actually uses,
+  not the vendor's whole SDK surface.
+- Implement one adapter for the chosen vendor; keep the vendor's SDK import **inside** that adapter so
+  vendor types never leak into business logic.
+- Select the adapter by config (an env var / a small factory), so changing vendors is a config + one
+  new adapter, not a cross-codebase edit.
+- Note in the vendor's ADR that it sits behind interface `<Name>`, naming the swap path.
+
+**Be pragmatic — match effort to swap-likelihood:**
+
+| Abstract it | Maybe don't |
+|-------------|-------------|
+| Classic swappable services (payments, email/SMS, auth, blob storage, search) — **always** put behind a port; they are the things most likely to be re-competed or replaced. | A **deeply-integrated datastore** (e.g. Postgres-specific schema, SQL, migrations, pgvector) where a thin "DB interface" would be a leaky, low-value abstraction. A heavy ORM/data-access layer already provides the practical seam; a full vendor-neutral DB port usually isn't worth it. Record the deliberate non-abstraction in the datastore ADR. |
+
+The goal is reversibility *where it's cheap and likely to matter*, not abstraction for its own sake.
+Stage 3 will write the actual interface/adapter contracts; here you **decide and record** which
+vendors sit behind which port, so the implementation builds it that way from the start.
 
 ---
 
@@ -171,7 +307,9 @@ off CF should be justified by *multiple* drivers, recorded in an ADR.
 
 Choose the language/framework per surface from the driver table — fit first, then ecosystem maturity,
 then the ~$0/low-ops bias. Defaults below are sensible starting points, not mandates; deviate when a
-driver justifies it and record it.
+driver justifies it and record it. (The "on CF / on Workers" entries assume CF won the infra
+comparison in §4; if it didn't, keep the language/framework choice and retarget it to the platform
+that won.)
 
 | Surface / need | Default | When to deviate |
 |----------------|---------|-----------------|
@@ -262,9 +400,13 @@ $5/mo unlocks …"). A worked example:
 | Queues | 10k operations/day (read+write+delete) | only if async work exists | ✅ | operations/day > 10k | usage-based on Paid |
 | Workers AI | 10,000 Neurons/day | only if inference exists | ✅ for light use | Neurons/day > 10k | usage-based per model |
 
-(For non-CF components: Neon/Supabase free tier (scale-to-zero Postgres) → cliff at the free
-storage/compute ceiling; a transactional-email provider → cliff at its free monthly send cap; etc. —
-**verify each live**, same discipline.)
+(For non-CF components and **every third-party vendor chosen in §4.3**, add a row with the same
+columns: e.g. Neon/Supabase free tier (scale-to-zero Postgres) → cliff at the free storage/compute
+ceiling; a transactional-email vendor → cliff at its free monthly send cap; a payments processor →
+its per-transaction fee (no free "tier" but ~$0 at zero volume); an auth vendor → cliff at its
+free-MAU ceiling; analytics → its free-event cap. **Verify each live**, same discipline. The
+MVP-scale-cost criterion that picked the vendor in §4.3 and this cost row must agree — if a vendor's
+free tier is already exceeded at MVP scale, that is the §8.3 cost-cliff failure.)
 
 > **Snapshot for reference only — verified 2026-05-30, re-verify before use (§7.1):** Workers Free =
 > 100k req/day; Workers Paid = $5/mo, 10M req incl., +$0.30/M. D1 free = 5 GB, 5M rows read/day, 100k
@@ -302,9 +444,11 @@ section gets real content or a marked `**OPEN:**` — never silent filler.
 
 > **Status:** ⚠ Draft — Unreviewed  ·  **Review ticket:** [T-NNN](../TICKETS.md)
 
-{One paragraph: the chosen stack in a sentence (e.g. "A Cloudflare-first TypeScript stack: Next.js on
-Workers, D1 for relational data, R2 for media, deployed to scale to zero"), and that this doc is the
-single source of truth for stack + cost. Cross-link the ADRs ([adr/0001-…](./architecture/adr/0001-…)).}
+{One paragraph: the chosen stack in a sentence (e.g. "A TypeScript stack on Cloudflare Workers
+(chosen on cost/ease), D1 for relational data and R2 for media, with payments via {winner} and email
+via {winner} — each vendor chosen on merit and held behind a config-swappable adapter"), and that
+this doc is the single source of truth for stack, vendors, and cost. Cross-link the ADRs
+([adr/0001-…](./architecture/adr/0001-…)).}
 
 ---
 
@@ -315,9 +459,12 @@ drivers are flagged. This is the rationale spine for every choice below.}
 ---
 
 ## 2. Stack overview & assumptions
+
+**Infra / platform / language layer** (chosen on merit — CF entries won §4's comparison, they are not
+defaults):
 | Layer | Choice | Version/baseline | License | ADR |
 |-------|--------|------------------|---------|-----|
-| Runtime / hosting | Cloudflare Workers | compat-date YYYY-MM-DD | — | [0001](./architecture/adr/0001-runtime-hosting.md) |
+| Runtime / hosting | Cloudflare Workers *(won on cost/ease)* | compat-date YYYY-MM-DD | — | [0001](./architecture/adr/0001-runtime-hosting.md) |
 | Web framework | Next.js (App Router) | {ver} | MIT | [0002](...) |
 | API router | Hono | {ver} | MIT | [0002](...) |
 | Relational store | D1 | — | — | [0003](...) |
@@ -325,15 +472,30 @@ drivers are flagged. This is the rationale spine for every choice below.}
 | Object storage | R2 | — | — | [0003](...) |
 | … | … | … | … | … |
 
-**Assumptions (inferred in lieu of a stakeholder):** {every (assumed) driver and inferred choice;
-each significant one also has a `[[DECISION D-NNN]]` and an Open question.}
+**Third-party vendors (chosen by merit — §4.3):** one row per capability the PRD needs. `Chosen on`
+is `fit/cost/ease` (or `pinned` if a §2 preference fixed it); `Behind abstraction` names the §4.4 port
+(or `n/a` with the reason).
+| Capability | Vendor chosen | Candidates compared | Chosen on | Behind abstraction | ADR |
+|------------|---------------|---------------------|-----------|--------------------|-----|
+| Payments | {winner} | {2–3 real candidates} | fit/cost/ease | `PaymentProvider` | [00NN](...) |
+| Auth / SSO | {winner} | {candidates} | fit/cost/ease | `AuthProvider` | [00NN](...) |
+| Transactional email | {winner} | {candidates} | fit/cost/ease | `Mailer` | [00NN](...) |
+| Primary DB (if not infra-layer) | {winner} | {candidates} | fit/cost/ease | n/a — deep integration (§4.4) | [00NN](...) |
+| … | … | … | … | … | … |
+
+**Assumptions (inferred in lieu of a stakeholder) & honored preferences:** {every (assumed) driver and
+inferred choice; every §2 preference that was honored (pinned vendor, region, open-source bias, budget,
+avoid-X) and how it shaped a choice; each significant inference also has a `[[DECISION D-NNN]]` and an
+Open question.}
 
 ---
 
-## 3. Component selection & rationale
-{Per major component: what it is, which driver it serves, why this over the obvious alternative
-(esp. each place you left Cloudflare — cite §4.2 and the ADR). Where CF fits, say so; where it didn't,
-say why.}
+## 3. Component & vendor selection rationale
+{Per major component AND per vendor: what it is, which driver/capability it serves, why this over the
+alternatives. For the infra layer, say why CF won (or, where it didn't, cite §4.2 and the ADR). For
+each vendor, summarize the §4.3 verdict — the candidates compared and why the winner won on
+fit → cost → ease (+ region, license/lock-in) — or note it was pinned by a §2 preference. Name which
+vendors sit behind a §4.4 abstraction and which deliberately don't.}
 
 ---
 
@@ -357,8 +519,10 @@ reference its `[[DECISION D-NNN]]`.}
 
 ## 6. Local dev & deploy posture (no provisioning)
 {How it's run locally (e.g. `wrangler dev`); the `wrangler.toml` bindings with PLACEHOLDER ids;
-`.env.example` keys (names only, never real secrets). State plainly that account creation, real
-secrets, domain registration, and deploy are BLOCKED and queued in DECISIONS.md — never done here.}
+`.env.example` keys (names only, never real secrets) — **including a placeholder key per chosen vendor**
+(e.g. `STRIPE_SECRET_KEY=`, `RESEND_API_KEY=`). State plainly that account creation, real secrets,
+domain registration, **signing up for any chosen vendor**, and deploy are BLOCKED and queued in
+DECISIONS.md — never done here.}
 
 ---
 
@@ -370,9 +534,16 @@ secrets, domain registration, and deploy are BLOCKED and queued in DECISIONS.md 
 ### 8.2 ADRs — `docs/architecture/adr/NNNN-<slug>.md`
 
 Write **one ADR per major locked decision** — at minimum: runtime/hosting; primary datastore (and any
-secondary store); web/API framework; the language for any non-default surface; and each significant or
-license-flagged dependency or third-party integration. Number from `0001` (zero-padded 4 digits) in
-decision order. Use the lightweight ADR form (consistent with the contract template's status-header
+secondary store); web/API framework; the language for any non-default surface; **each third-party
+vendor chosen per capability in §4.3** (payments, auth, email/SMS, search, analytics, …); and each
+significant or license-flagged dependency. Number from `0001` (zero-padded 4 digits) in decision order.
+
+**Each vendor ADR** records the §4.3 comparison: its **"Alternatives considered" table is the
+candidate scoring** (the 2–3 real candidates, each rejected with the fit/cost/ease/region/lock-in
+reason), its **Decision** is the winner as an overridable `[[DECISION D-NNN: <capability> = <winner>]]`
+(or notes it was *pinned* by a §2 preference, comparison skipped), and its **Consequences** name the
+§4.4 abstraction the vendor sits behind (or why none) and the `[[BLOCKED B-NNN]]` for its
+account/keys. Use the lightweight ADR form (consistent with the contract template's status-header
 discipline):
 
 ```markdown
@@ -404,21 +575,24 @@ Keep ADRs short and decision-focused (context → decision → alternatives → 
 
 ### 8.3 Self-audit against the GATE (MANDATORY before returning)
 
-Before returning `status:"done"`, run the **stack-fit / cost / license audit** yourself — it is the
-exact gate the orchestrator will re-apply (`00-orchestration.md` §6). Default to skepticism; fix any
-failure inline.
+Before returning `status:"done"`, run the **stack-fit / cost / license / vendor audit** yourself — it
+is the exact gate the orchestrator will re-apply (`00-orchestration.md` §6). Default to skepticism; fix
+any failure inline.
 
 | # | Audit question | Fail → fix |
 |---|----------------|------------|
-| 1 | **PRD coverage** — does the stack satisfy **every** requirement and surface in `definition.md`? Walk §5 line by line; each must map to a component. | A requirement with no home in the stack is a **hard fail**. Add the component (CF or alternative) and an ADR. |
-| 2 | **License safety** — is there any GPL/AGPL/SSPL/commercial/unknown license in the **distributed surface** (§6.3) not behind an explicit accept-`[[DECISION]]`? | **Hard fail.** Swap to permissive, or add the logged accept-decision. The gate passes only if no disallowed license is unaccounted-for. |
-| 3 | **No MVP-scale cost cliff** — does MVP-scale usage (§3.1 scale × §7.2) stay inside every free tier, i.e. cost ≈ $0? | A cliff already breached at MVP scale is a **fail** — re-scope to a free-fitting option or log an accepted-cost `[[DECISION]]`. |
-| 4 | **No simpler/cheaper option overlooked** — is there a materially simpler or cheaper stack that meets the same requirements? (e.g. did you reach for Postgres where D1 sufficed? add Durable Objects where none was needed? introduce a second language a driver didn't require?) | Simplify. Over-engineering is a real cost; the gate flags a needlessly complex/expensive stack. |
-| 5 | **Pricing freshness** — is every cited number live-verified with a source + date (§7.1), with no unverifiable number stated as fact? | Re-verify or hedge with `**OPEN:**`. Stale prices fail the audit. |
-| 6 | **Ownership hygiene** — did you avoid touching `01-product/*`, and write only `STACK.md` + `adr/*`? Are all decisions tokenised and all blocks queued (nothing provisioned)? | Fix any boundary breach; ensure every `[[DECISION]]`/`[[BLOCKED]]` is recorded for the orchestrator. |
+| 1 | **PRD coverage** — does the stack satisfy **every** requirement and surface in `definition.md`? Walk §5 line by line; each must map to a component or a chosen vendor. | A requirement with no home in the stack/vendors is a **hard fail**. Add the component (CF or alternative) or run §4.3 for the missing capability, and add an ADR. |
+| 2 | **Vendors chosen on merit, honoring preferences** — was every commodity capability (§4.3) filled by a vendor selected on **fit → cost → ease** (+ region, license/lock-in) with the **2–3-candidate comparison recorded in an ADR** as an overridable `[[DECISION]]`? Was every §2 preference (pin / region / open-source / budget / avoid-X) honored, and no reflex favorite (Stripe/Neon/WorkOS/Resend) chosen by default? | **Hard fail.** A vendor with no recorded comparison, a default-favorite picked without competing it, or an ignored stated preference: redo §4.3 for that capability and write/repair the ADR. |
+| 3 | **License safety** — is there any GPL/AGPL/SSPL/commercial/unknown license in the **distributed surface** (§6.2), in a dependency *or* a vendor's runtime SDK, not behind an explicit accept-`[[DECISION]]`? | **Hard fail.** Swap to permissive, or add the logged accept-decision. The gate passes only if no disallowed license is unaccounted-for. |
+| 4 | **No MVP-scale cost cliff** — does MVP-scale usage (§3.1 scale × §7.2) stay inside every free tier — across both infra **and** chosen vendors — i.e. cost ≈ $0? | A cliff already breached at MVP scale is a **fail** — re-scope to a free-fitting option (re-run §4.3 if it's a vendor) or log an accepted-cost `[[DECISION]]`. |
+| 5 | **Replaceable vendors behind an abstraction** — is each classic swappable vendor (payments, email/SMS, auth, blob, search) behind a narrow §4.4 port wired by config, with any deliberate non-abstraction (e.g. a deep DB) recorded with its reason? | A replaceable vendor wired directly into business logic with no port and no recorded reason is a **fail** — define the interface (or record why not) and note it in the ADR. |
+| 6 | **No simpler/cheaper option overlooked** — is there a materially simpler or cheaper stack/vendor set that meets the same requirements? (e.g. Postgres where D1 sufficed? Durable Objects where none was needed? a paid vendor where a free one fit? a second language no driver required?) | Simplify. Over-engineering is a real cost; the gate flags a needlessly complex/expensive stack or vendor set. |
+| 7 | **Pricing freshness** — is every cited number (infra **and** vendor tiers) live-verified with a source + date (§7.1), with no unverifiable number or non-existent vendor stated as fact? | Re-verify or hedge with `**OPEN:**`. Stale prices or unverified vendors fail the audit. |
+| 8 | **Ownership hygiene** — did you avoid touching `01-product/*`, and write only `STACK.md` + `adr/*`? Are all decisions tokenised and all blocks queued (no account, key, or vendor signup provisioned)? | Fix any boundary breach; ensure every `[[DECISION]]`/`[[BLOCKED]]` (incl. each vendor's account/keys) is recorded for the orchestrator. |
 
 Record, for your own triage, **top_weaknesses** (worst gaps, priority order) and
-**fit_or_license_risks** (any unmet requirement, unaccepted disallowed license, or breached MVP cost
+**fit_or_license_risks** (any unmet requirement, a vendor not chosen on merit / with no recorded
+comparison / against a stated preference, an unaccepted disallowed license, or a breached MVP cost
 cliff — each a hard fail to fix before returning). The orchestrator independently re-runs this audit;
 an honest self-audit keeps the improve loop short.
 
@@ -437,17 +611,21 @@ parsing prose):
     "docs/STACK.md",
     "docs/architecture/adr/0001-runtime-hosting.md",
     "docs/architecture/adr/0002-web-and-api-framework.md",
-    "docs/architecture/adr/0003-datastores.md"
+    "docs/architecture/adr/0003-datastores.md",
+    "docs/architecture/adr/0004-payments-vendor.md",
+    "docs/architecture/adr/0005-email-vendor.md"
   ],
   "gate": {
     "ran": true,
     "passed": true,
-    "threshold": "all PRD reqs met; no disallowed license in distributed surface unless accepted; no MVP-scale cost cliff",
+    "threshold": "all PRD reqs met; each vendor chosen on merit with comparison recorded honoring preferences; no disallowed license in distributed surface unless accepted; no MVP-scale cost cliff; replaceable vendors behind an abstraction",
     "findings": []
   },
   "decisions": [
     { "id": "D-001", "type": "deferred", "summary": "ORM choice Drizzle vs Kysely", "placeholder": "Drizzle" },
-    { "id": "B-001", "type": "blocked", "summary": "create Cloudflare account + wrangler login + deploy" }
+    { "id": "D-002", "type": "deferred", "summary": "payments vendor = Stripe over Paddle/Lemon Squeezy (fit/cost/ease), behind PaymentProvider port", "placeholder": "Stripe" },
+    { "id": "B-001", "type": "blocked", "summary": "create Cloudflare account + wrangler login + deploy" },
+    { "id": "B-002", "type": "blocked", "summary": "create payments-vendor account + obtain API keys" }
   ],
   "notes": "one or two sentences for the logbook"
 }
@@ -456,22 +634,26 @@ parsing prose):
 Field rules:
 - **`status`** — `done` (STACK.md + ADRs written, self-audit clean) · `done_with_concerns` (written,
   but a gate point stayed unresolved behind a flagged human-only decision — e.g. an accepted ⚠
-  license or an accepted cost cliff; explain in `notes`) · `needs_context` (only if the PRD is too
-  empty to extract any defensible driver — rare; prefer a logged assumption) · `blocked` (only if a
-  prerequisite is genuinely impossible, e.g. `definition.md` absent). **Never** invent a price or hide
-  a license to reach `done`; an honest `done_with_concerns` + a flagged decision is correct.
-- **`artifacts`** — `docs/STACK.md` plus every ADR path (project-relative). List them all.
-- **`gate`** — your §8.3 self-audit. `ran:true`, `passed` = (all six checks clear), `findings` = any
+  license, an accepted cost cliff, or a deliberately un-abstracted vendor; explain in `notes`) ·
+  `needs_context` (only if the PRD is too empty to extract any defensible driver — rare; prefer a
+  logged assumption) · `blocked` (only if a prerequisite is genuinely impossible, e.g. `definition.md`
+  absent). **Never** invent a price, hide a license, or fabricate a vendor to reach `done`; an honest
+  `done_with_concerns` + a flagged decision is correct.
+- **`artifacts`** — `docs/STACK.md` plus every ADR path (project-relative), including one per vendor.
+  List them all.
+- **`gate`** — your §8.3 self-audit. `ran:true`, `passed` = (all eight checks clear), `findings` = any
   audit point still failing (with evidence) so the orchestrator's improve loop has a target if its
   independent re-audit also flags it.
 - **`decisions`** — every deferral (`type:"deferred"` + `placeholder`) and every block
-  (`type:"blocked"`) you made (account creation, deploy, real keys, domain). Provisional ids; the
-  orchestrator reconciles the global sequence and `DECISIONS.md`.
-- **`notes`** — one or two sentences for the LOGBOOK (e.g. "Cloudflare-first TS stack: Next.js+Hono on
-  Workers, D1+KV+R2; left CF only for nothing (all reqs fit); MVP ≈ $0, first cliff = KV 1k writes/day;
-  all deps permissive; deploy + account creation blocked.").
+  (`type:"blocked"`) you made — including **each vendor choice** (deferred, with the winner as
+  placeholder) and **each vendor's account/keys** (blocked), alongside account creation, deploy, real
+  keys, and domain. Provisional ids; the orchestrator reconciles the global sequence and `DECISIONS.md`.
+- **`notes`** — one or two sentences for the LOGBOOK (e.g. "TS stack on Workers (CF won on cost/ease),
+  D1+KV+R2; payments=Stripe over Paddle/Lemon Squeezy, email=Postmark over Resend/SES — each on
+  fit/cost/ease, behind ports; MVP ≈ $0, first cliff = KV 1k writes/day; all deps permissive; CF +
+  vendor accounts and deploy blocked.").
 
-The orchestrator's gate (`00-orchestration.md` §6) re-applies this same stack-fit/cost/license audit
-independently: pass → stage `done`; below bar → improve subagent with the findings, re-audit, up to
-`max_gate_retries` (default 3), then `flagged` + a RISK. Returning an accurate self-audit keeps that
+The orchestrator's gate (`00-orchestration.md` §6) re-applies this same stack-fit/cost/license/vendor
+audit independently: pass → stage `done`; below bar → improve subagent with the findings, re-audit, up
+to `max_gate_retries` (default 3), then `flagged` + a RISK. Returning an accurate self-audit keeps that
 loop short.
