@@ -3,8 +3,8 @@ name: one-shot
 description: >
   Autonomously turn a one-line product concept into an audited, building, test-green codebase — the
   whole pre-launch lifecycle in one unattended run. Use when the user wants to go from idea to working
-  code with minimal hand-holding: "build me a whole <X>", "one-shot a project", "take this concept to
-  code", "spin up the entire <app> end to end", "autonomous build / zero to code", or invokes
+  code with minimal hand-holding: "build me a whole app", "one-shot a project", "take this concept to
+  code", "spin up the entire thing end to end", "autonomous build / zero to code", or invokes
   /one-shot. It writes a research-backed PRD, picks a ~$0 stack, drafts and audits architecture
   contracts, derives and audits tickets, implements them wave-by-wave with review + CI gates, then
   audits and remediates the code to green — deferring every human-only decision (branding, pricing,

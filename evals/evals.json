@@ -1,0 +1,27 @@
+{
+  "skill_name": "one-shot",
+  "note": "End-to-end evals. Each runs the full /one-shot pipeline on a concept in a throwaway dir, then a judge scores the result against e2e-rubric.md. These are EXPENSIVE (a full run writes + builds + tests + audits real code). Run sparingly; the CLI case is the cheapest smoke test.",
+  "evals": [
+    {
+      "id": 0,
+      "name": "cli-temperature",
+      "concept": "a command-line tool that converts a temperature between Celsius, Fahrenheit, and Kelvin",
+      "exercises": "cheapest smoke test; Design stage must SKIP (no UI); minimal vendors; codebase-audit scales to ~6-7 dims",
+      "expect": "building, test-green CLI; design skipped cleanly; publish/accounts blocked"
+    },
+    {
+      "id": 1,
+      "name": "web-gym-booking",
+      "concept": "a web app for a small gym where members book classes and pay a monthly membership",
+      "exercises": "the full UI + vendor path through to CODE: Design stage fires (design system + UX flows realized in components); vendor selection (payments/auth/DB) on merit + ports/adapters; payment account/keys blocked",
+      "expect": "building, test-green web app; distinctive non-generic UI built to the design system; vendors behind abstractions; accounts/keys/deploy blocked"
+    },
+    {
+      "id": 2,
+      "name": "api-url-shortener",
+      "concept": "a small REST API that shortens URLs and tracks click counts",
+      "exercises": "API path (no Design stage — skips); a DB vendor chosen on merit + abstracted; rate-limiting/abuse surface for the security review",
+      "expect": "building, test-green API; design skipped; DB vendor behind a port; secrets blocked (key names only in .env.example)"
+    }
+  ]
+}
