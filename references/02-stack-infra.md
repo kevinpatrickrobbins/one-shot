@@ -528,7 +528,15 @@ reference its `[[DECISION D-NNN]]`.}
 `.env.example` keys (names only, never real secrets) — **including a placeholder key per chosen vendor**
 (e.g. `STRIPE_SECRET_KEY=`, `RESEND_API_KEY=`). State plainly that account creation, real secrets,
 domain registration, **signing up for any chosen vendor**, and deploy are BLOCKED and queued in
-DECISIONS.md — never done here.}
+DECISIONS.md — never done here.
+
+**No secrets/vendors → no `.env.example` (deliberate negative rule).** A project with **zero vendors
+and zero secrets** (e.g. a pure CLI or library with no third-party keys and nothing to configure at
+runtime) legitimately has **no `.env.example`** — there are no placeholder keys to put in it. In that
+case do **not** invent the file; instead state the absence here as an explicit negative rule (e.g.
+"No `.env.example`: this project uses no secrets or third-party vendors, so there is nothing to
+template"). This is a recorded decision, not an omission — the stage-7 audit must **not** flag the
+missing `.env.example` when STACK.md states this.}
 
 ---
 

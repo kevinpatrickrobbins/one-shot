@@ -160,7 +160,11 @@ These exist for almost every software project. The pre-owned product/ADR rows ar
 - **`02-system/security.md`** — *always.* Threat model + mitigations specific to *this* product
   (account takeover, cross-user data leakage, supply-chain, etc.) and how the *chosen stack* mitigates
   each. Not "we use HTTPS" boilerplate. This is the contract the **security-design review** half of
-  the gate scrutinizes — make the threat model real.
+  the gate scrutinizes — make the threat model real. **If the project has no secrets and no
+  vendors** (e.g. a pure CLI/library), the security contract states the absence of a `.env.example`
+  as a **deliberate negative rule** ("No secrets or vendor keys exist, so there is no `.env.example`")
+  — consistent with `STACK.md` §6 (`02-stack-infra.md`) — and the audit must **not** flag the missing
+  file.
 - **`02-system/observability.md`** — *always.* Structured-logging schema, metric naming, tracing,
   error reporting, alerting policy + runbook pointers.
 - **`03-data/data-model.md`** — *almost always* (skip only if zero persistent state). ID format

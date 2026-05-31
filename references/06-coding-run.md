@@ -193,6 +193,16 @@ per-ticket commit and the review):
    = the ticket's Area. Put the ticket title in the body if the verb phrase doesn't carry it. Record
    the 7-char SHA on the ticket (needed for closure, §8).
 
+   **Co-implemented tickets (the exception to one-ticket-one-commit).** Prefer one ticket per commit.
+   But a single commit **MAY** close **multiple tightly-coupled tickets** when splitting them would
+   break a coherent change (e.g. a type and the one call-site that must change with it). When it does,
+   **reference ALL the ticket ids in the subject** — `feat(cli): T-012,T-013 — <verb phrase>` — and
+   record that same SHA on **each** of those tickets at closure (§8). This is the deliberate exception
+   to the "one ticket, one commit" principle, used only for a genuinely inseparable change; it does
+   **not** license routinely batching unrelated tickets into one commit. The wave's executed set `E`
+   tracks these tickets explicitly (it is the planned/closed set, not the commit count), so a shared
+   commit does not distort the delta tickets-audit scope (§8; `05-tickets.md` Part B blast radius).
+
 A ticket that finished all criteria is **eligible for closure**, but the *actual* close happens after
 the wave gate + review + delta-audit confirm it (§8) — so a ticket the wave's own review reverts
 isn't prematurely closed.

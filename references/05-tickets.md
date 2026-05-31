@@ -134,7 +134,21 @@ case and is flagged the same way.
 
 A ticket is **not `closed`** until: (1) every acceptance checkbox is met (or a deferred one is noted),
 (2) a `docs/LOGBOOK.md` entry exists, (3) code is committed and the commit SHA is recorded on the
-ticket. Closed tickets move to the **Closed** section of `docs/TICKETS.md` with their SHA.
+ticket.
+
+**Canonical closed representation.** "Closing" a ticket whose body carries metadata (`Source
+contract`, acceptance criteria, etc.) does **not** mean physically relocating that multi-line body.
+Instead, close it **in place**:
+
+1. **Flip the ticket's `Status:` line in place** to `closed (<7-char SHA>)`, leaving the ticket body
+   where it is in the file. The 7-char SHA is the closing commit.
+2. **Add a one-row entry to the `## Closed` index table** in `docs/TICKETS.md` — `id | title | SHA` —
+   so the closed set is scannable at a glance without reading every body.
+
+The tickets-audit format/status checks (Part B, C1) read a ticket's status from its **in-place
+`Status:` line**, not from which section the body sits in. Closing in place therefore keeps closure
+deterministic (status is always where the parser looks) without bloating churn by moving multi-line
+bodies around the file on every close.
 
 ## Dependency links
 
@@ -193,7 +207,8 @@ Audit against the **project schema in Part A**, not a generic checklist. Catch:
 - a truly-missing concept (no Description / no Acceptance criteria / no Testing on a non-trivial
   ticket) — naming differences are *not* findings, only missing coverage;
 - malformed acceptance criteria (not a checkbox list);
-- status value outside `open`/`in-progress`/`blocked`/`closed`;
+- status value outside `open`/`in-progress`/`blocked`/`closed` — read from the ticket's **in-place
+  `Status:` line** (a closed ticket reads `closed (<7-char SHA>)` in place; the body is not relocated);
 - duplicated or out-of-order `T-NNN` ids, id gaps;
 - missing `Source contract` field (this also feeds C3).
 
@@ -249,7 +264,12 @@ Area cover the same change and one's work shipped under a now-`closed` ticket, t
 produced — no judgment needed to *select* the set (judgment is spent only on auditing it):
 
 1. **Executed set `E`** — the ticket ids the wave just worked (the wave plan lists them; equivalently,
-   tickets whose status the wave moved to `in-progress`/`closed`).
+   tickets whose status the wave moved to `in-progress`/`closed`). **`E` is the set of tickets the
+   wave planned/closed — tracked by the wave loop / orchestrator — NOT derived 1:1 from the wave's
+   commit count.** A single commit may close several tightly-coupled tickets (`06-coding-run.md` §3.2),
+   so commit count is not a proxy for ticket count; using the planned/closed set keeps a shared commit
+   from corrupting the delta-audit scope. (The file-overlap part of the blast radius below still uses
+   `git diff`; the **ticket** part uses this planned/closed set.)
 2. **Created set `N`** — tickets *filed during* the wave (e.g. follow-ups the wave discovered). Their
    ids are greater than the max id that existed when the wave started; the orchestrator records the
    pre-wave high-water mark, so `N` = ids allocated this wave.

@@ -191,8 +191,10 @@ finding still open after that becomes a RISK rather than looping forever. After 
 ## 8. Finish (stage 9) — final report
 
 `finish` is selected like any stage (it is the first non-`done` stage once 0–8 are `done`/`flagged`),
-but the orchestrator runs it **inline** rather than dispatching it. It writes the final report and a
-closing LOGBOOK entry, then marks `finish` `done` — which ends the run.
+but the orchestrator runs it **inline** rather than dispatching it. It writes the final report to
+`docs/one-shot-report.md` and a closing LOGBOOK entry, then marks `finish` `done` — which ends the
+run. The report explicitly lists any **conditional stage that was skipped** (e.g. "Design — skipped,
+no UI surface") so the skip rationale survives outside run-state.
 
 ```
 # one-shot run report — <concept>
@@ -211,3 +213,15 @@ Recommended next steps: <the highest-value items from the blocked/deferred/risk 
 
 The report's job is to be honest: it states plainly what met bar, what was deferred, and what a human
 must now do — so nothing the run couldn't safely decide is silently lost.
+
+---
+
+## 9. Written artifacts are guaranteed
+
+Every stage's named outputs are **required pipeline artifacts** that must land on disk: the contracts,
+`STACK.md` + ADRs, the design system, **`docs/audits/findings.md`**, remediation tickets in
+`docs/TICKETS.md`, and `docs/one-shot-report.md`. If a dispatched stage subagent is constrained from
+writing certain files (e.g. a runtime convention that discourages writing report `.md` files), the
+**orchestrator writes them from the stage's returned structured result** — the artifact lands
+regardless. A stage's findings/report are pipeline data, not an agent's human-facing summary, so this
+guarantee is not optional.

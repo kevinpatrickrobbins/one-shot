@@ -266,6 +266,14 @@ both read is **`docs/audits/findings.md`**. If it already exists from a prior ru
 section (and compute a delta: Closed / Mitigated / Persistent / Worsened / New) rather than
 overwriting.
 
+> **`docs/audits/findings.md` and the remediation tickets are REQUIRED pipeline artifacts** per
+> `00-orchestration.md` §9 — the deliverable always lands. If this audit subagent's runtime prevents
+> it from writing report `.md` files (e.g. a sandbox/runtime guard that blocks writing audit/findings
+> files), it does **not** drop the deliverable: it returns the **structured findings** in its result
+> and **the orchestrator writes them** to `docs/audits/findings.md` (and the remediation tickets into
+> `docs/TICKETS.md`). Either way the artifact is produced — a runtime write-guard never reduces the
+> deliverable from "the findings report exists" to "the findings were merely described."
+
 Required elements (distilled from source Module 00.2):
 
 - **Non-Negotiable Invariants** at the top — the rules the app must never violate; a finding that
