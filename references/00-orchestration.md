@@ -16,10 +16,13 @@ subagents, so a large project never exhausts the orchestrator's context.
 
 ```
 1. Load .one-shot/run-state.json (or create it from the template on first run).
-2. Find the first stage whose status is not `done` and not `flagged`  → the current stage.
-   (If all are done/flagged, go to Finish.)
-3. Dispatch the current stage to a fresh subagent, pointed at its reference file (see §6),
-   given: the target dir, the concept, and the named prior artifacts it needs.
+2. Find the first stage whose status is not `done`/`flagged` → the current stage. When stages 0–7
+   are all `done`/`flagged`, the current stage is `finish`; run it (§8) and mark it `done`. The run
+   ends when `finish` is `done`.
+3. Run the current stage. **`init` (Stage 0, in SKILL.md) and `finish` (§8) are run inline by the
+   orchestrator** — they are bookkeeping. **Stages 1–7 are each dispatched to a fresh subagent**,
+   pointed at the stage's reference file (§6), given the target dir, the concept, and the named prior
+   artifacts.
 4. Read the subagent's structured result (§4). Write its artifacts + status into run-state.
 5. If the stage has a gate (§5): run it. If it fails, dispatch an improve subagent and re-gate,
    up to budget.max_gate_retries. Then either pass, or mark `flagged` and log a RISK.
@@ -44,7 +47,8 @@ The resume ledger, at `<target-dir>/.one-shot/run-state.json`. Template:
 - **`budget.max_remediation_cycles`** — audit→fix→re-audit cycles before remaining findings become
   RISKs (default 3).
 - **`stages`** — the 9 stages, each `{ status, gate?, artifacts? }`.
-- **`flags`** — accumulated RISK entries `{ id, stage, issue, severity, logged_to }`.
+- **`flags`** — accumulated RISK entries `{ id, stage, issue, severity, logged_to }`. RISK ids are
+  `R-NNN` (allocated by the orchestrator, see §4); `logged_to` is the literal `"DECISIONS.md#risks"`.
 
 **Status enum:** `pending` · `in_progress` · `done` · `flagged` (proceeded with a logged risk) ·
 `blocked` (fatal — run halted here).
@@ -90,9 +94,19 @@ orchestrator can act on it without parsing prose:
 }
 ```
 
-- **`status`** — `done`, `done_with_concerns`, `needs_context`, or `blocked`. Mirrors the
-  subagent-driven status model; the orchestrator handles each (provide context and re-dispatch on
-  `needs_context`; assess the blocker on `blocked`).
+- **`status`** — `done`, `done_with_concerns`, `needs_context`, or `blocked` (the subagent-driven
+  status model). The orchestrator maps each to a run-state status:
+
+  | subagent result | orchestrator action | run-state status |
+  |-----------------|--------------------|------------------|
+  | `done` | run the gate (§5) | `done` or `flagged` |
+  | `done_with_concerns` | read concerns, then run the gate | `done` or `flagged` |
+  | `needs_context` | provide the missing context, re-dispatch | stays `in_progress` |
+  | `blocked` | assess: add context & retry / stronger model / split task / halt | `blocked` if unresolved |
+
+- **ID allocation** — the orchestrator (not the stage) owns `D-`/`B-`/`R-` numbering. A stage
+  *proposes* decisions in its result; the orchestrator assigns the next free global id when
+  reconciling `DECISIONS.md`, so ids stay unique across stages.
 - **`gate`** — present only if the stage self-ran a check; `findings` is a list the improve loop acts
   on. (For most stages the orchestrator dispatches the gate separately per §5; a stage may also
   pre-check itself.)
@@ -109,8 +123,8 @@ Each producing stage has a gate with an explicit **threshold** (§6). After the 
 2. If the result meets threshold → mark the stage `done`.
 3. If not → dispatch an **improve subagent** with the gate's specific findings; re-run the gate.
    Repeat up to `budget.max_gate_retries` (default 3).
-4. Still below threshold after the budget → mark the stage **`flagged`**, append a RISK to `flags`
-   and to `DECISIONS.md` (Risks table). The pipeline **continues**.
+4. Still below threshold after the budget → mark the stage **`flagged`**, append a RISK (id `R-NNN`)
+   to `flags` and to `DECISIONS.md` (Risks table). The pipeline **continues**.
 5. A **fatal** condition — a prerequisite artifact is missing, or the code genuinely cannot be made
    to build — marks the stage **`blocked`** and halts the run with a report. This is the only
    non-Finish stop.
@@ -124,7 +138,7 @@ threshold.
 
 | Stage | Reference | Inputs | Gate · threshold |
 |-------|-----------|--------|------------------|
-| `init` | this file §7 | concept, target dir | — |
+| `init` | SKILL.md Stage 0 (inline) | concept, target dir | — |
 | `prd` | `01-prd.md` | concept | PRD judge · mean ≥ 4.0, no dim < 3 |
 | `stack_infra` | `02-stack-infra.md` | PRD | stack-fit/cost/license audit · all PRD reqs met, no disallowed license, no MVP-scale cost cliff |
 | `contracts` | `03-contracts.md` (+ `04-contracts-audit.md` for the gate) | PRD, STACK.md, ADRs | contracts-audit + security-design · zero high-severity findings |
@@ -162,7 +176,9 @@ finding still open after that becomes a RISK rather than looping forever. After 
 
 ## 8. Finish (stage 8) — final report
 
-When all stages are `done`/`flagged`, write the final report (and a closing LOGBOOK entry):
+`finish` is selected like any stage (it is the first non-`done` stage once 0–7 are `done`/`flagged`),
+but the orchestrator runs it **inline** rather than dispatching it. It writes the final report and a
+closing LOGBOOK entry, then marks `finish` `done` — which ends the run.
 
 ```
 # one-shot run report — <concept>

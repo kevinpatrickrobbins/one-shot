@@ -48,7 +48,9 @@ do one to make progress, that is a signal to block-and-queue, not to find a clev
 RISKs are different from decisions: they are **quality-gate failures** that survived the retry budget
 (see `00-orchestration.md` §5). The orchestrator — not the stage — appends them to `DECISIONS.md` →
 *Risks* and marks the stage `flagged`. They represent "this didn't meet bar and we proceeded
-anyway," and the human should review them.
+anyway," and the human should review them. RISK ids are `R-NNN`, allocated by the orchestrator (same
+owner that allocates `D-`/`B-` ids, so all three sequences stay unique). RISKs have no inline token —
+they live only in run-state `flags` and the DECISIONS.md Risks table.
 
 ## Tokens summary
 

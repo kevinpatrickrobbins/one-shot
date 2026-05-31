@@ -47,8 +47,27 @@ def validate(path: str) -> list[str]:
     if not isinstance(budget.get("max_remediation_cycles"), int):
         errors.append("budget.max_remediation_cycles must be an int")
 
-    if not isinstance(data.get("flags"), list):
+    cur = data.get("current_stage")
+    if cur is None:
+        errors.append("'current_stage' is required")
+    elif cur not in STAGES:
+        errors.append(f"current_stage {cur!r} is not one of {STAGES}")
+
+    for field in ("concept", "target_dir"):
+        if not isinstance(data.get(field), str):
+            errors.append(f"{field!r} must be a string (may be empty in the template)")
+
+    flags = data.get("flags")
+    if not isinstance(flags, list):
         errors.append("'flags' must be an array")
+    else:
+        for i, flag in enumerate(flags):
+            if not isinstance(flag, dict):
+                errors.append(f"flags[{i}] must be an object")
+                continue
+            for key in ("id", "stage", "issue", "severity"):
+                if key not in flag:
+                    errors.append(f"flags[{i}] missing key {key!r}")
 
     return errors
 
