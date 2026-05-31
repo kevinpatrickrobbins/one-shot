@@ -206,7 +206,7 @@ never a silently skipped section.
 ### 6.1 `docs/architecture/01-product/definition.md`
 
 ```
-# Product Definition: {Product Name}
+# Product Definition: {Product Name}  [[DECISION D-NNN: product name — placeholder, needs branding]]
 
 > **Status:** ⚠ Draft — Unreviewed  ·  **Review ticket:** [T-001](../../TICKETS.md)
 
@@ -498,6 +498,7 @@ self-check to it minimizes improve-loop iterations.
 - [ ] Roadmap phases differentiated by value unlocked.
 - [ ] All three files have the status header + correct review-ticket link (T-001/002/003).
 - [ ] Every unknown is `**OPEN:**`; every inference is in §8 assumptions; every low-stakes choice is `[[DECISION D-NNN]]`.
+- [ ] The product name carries a `[[DECISION]]` token at its naming site (the definition.md title line) so it's tracked, not silently propagated into downstream artifacts.
 - [ ] ≥ 2 open questions across the files.
 - [ ] Consistency sweep (§8.1–8.3) passed — no value-prop/requirement contradictions, no inferences
   presented as decisions, no cross-reference failures.

@@ -267,6 +267,11 @@ When unsure between two levels, state the consequence in `issue` and pick the **
 concrete unsafe/incorrect outcome is articulable — mirroring the codebase-audit rule "if you can't
 construct the bad outcome, drop a level." Do not inflate severity to force a gate failure.
 
+**Provenance findings are the exception — always HIGH.** An invented decision/fact presented as
+settled with no `[[DECISION]]` token (e.g. an untokenised product name) is **HIGH regardless of
+apparent blast radius**, because it misleads every downstream stage; the "drop a level if you can't
+construct the bad outcome" rule does **not** apply to provenance findings.
+
 ---
 
 ## Output

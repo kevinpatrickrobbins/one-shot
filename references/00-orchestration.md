@@ -134,6 +134,13 @@ Each producing stage has a gate with an explicit **threshold** (§6). After the 
 5. A **fatal** condition — a prerequisite artifact is missing, or the code genuinely cannot be made
    to build — marks the stage **`blocked`** and halts the run with a report. This is the only
    non-Finish stop.
+6. **Finding rooted in a pre-owned file.** If a gate finding's root cause lives in a file owned by an
+   earlier stage (`01-product/*` owned by stage 1; `STACK.md` / `adr/*` owned by stage 2; any prior
+   stage's output), the improve loop must **not** edit that file — only a file's owning stage edits
+   it. Re-dispatch the **owning stage** with the specific finding for a scoped fix at source, then
+   re-run the affected gate. If the owner can't resolve it within the retry budget, log a RISK. So
+   pre-owned files stay byte-identical unless their own stage was re-dispatched — never touched by a
+   downstream stage or another stage's improve loop.
 
 ---
 
@@ -181,7 +188,7 @@ finding still open after that becomes a RISK rather than looping forever. After 
 
 ---
 
-## 8. Finish (stage 8) — final report
+## 8. Finish (stage 9) — final report
 
 `finish` is selected like any stage (it is the first non-`done` stage once 0–8 are `done`/`flagged`),
 but the orchestrator runs it **inline** rather than dispatching it. It writes the final report and a

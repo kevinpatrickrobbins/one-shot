@@ -316,6 +316,8 @@ that won.)
 | Web app (SSR/SSG/SPA) on CF | **TypeScript** + **Next.js** (App Router, on Workers) — or **Astro** (content-heavy) / **SvelteKit** / **Remix** | Pick by app type: content site → Astro; rich app → Next.js/SvelteKit. All deploy to Workers via adapter/Vite plugin. |
 | Edge API / backend on Workers | **TypeScript** + **Hono** | Hono is the de-facto Workers router (lightweight, typed, middleware). |
 | Data-access layer (with D1 or Postgres) | **Drizzle ORM** (typed, light, SQL-first) | Kysely (query-builder) or Prisma (heavier; verify edge/Workers support) if a driver calls for it. |
+| CSS engine / styling | **Tailwind CSS** (utility-first, zero-runtime) — or **vanilla-extract** / **CSS Modules** (typed, build-time) / **Panda** (recipes) | Pick on merit per the project: utility-first vs. authored CSS, build-time vs. runtime, design-token needs. |
+| UI primitive / component library | **Radix Primitives** (+ **shadcn/ui**) for accessible unstyled primitives — or **Ark UI**, another headless kit, or **none** (author components directly) | Choose by fit: a headless/primitive kit when accessible interactive components are needed; none for a small or fully bespoke UI. |
 | CLI tool | **TypeScript** (Node) for a JS-ecosystem tool; **Go** or **Rust** for a fast, single-binary, dependency-free CLI | Go/Rust when distribution wants one static binary and no runtime. |
 | Native iOS / Android | **Swift/SwiftUI** / **Kotlin/Compose** (§4.2) | Cross-platform (Expo/RN, Flutter) if the PRD wants one codebase for both. |
 | ML-heavy service | **Python** (FastAPI) (§4.2) | — |
@@ -325,6 +327,10 @@ that won.)
 TypeScript Workers API + Drizzle shares types, tooling, and mental model end-to-end. Introduce a
 second language (Python, Go, Rust, Swift) **only** when a driver in §3.1/§4.2 forces it — and record
 that as a `[[DECISION D-NNN]]` plus an ADR, because every extra language is ongoing cost.
+
+The **CSS engine / styling** and **UI primitive library** rows are consumed by the Design stage:
+`04b-design.md` §4.1 reads the chosen CSS engine from `STACK.md`, so a web surface must pick both here
+(record each as a `[[DECISION D-NNN]]`) rather than leaving the styling layer unspecified.
 
 Pin a **runtime/toolchain baseline** in `STACK.md` (e.g. Node LTS for tooling, the Workers runtime
 compatibility date, a package manager) so Stage 3/5 build against a known target rather than "latest."
