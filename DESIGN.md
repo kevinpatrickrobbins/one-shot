@@ -73,9 +73,10 @@ one-shot/
 ├── references/
 │   ├── 00-orchestration.md # run loop, run-state schema, resume logic, gate policy, budget
 │   ├── 01-prd.md           # distilled PRD procedure + quality rubric
-│   ├── 02-stack-infra.md   # NEW component: stack + infra selection (the only net-new logic)
+│   ├── 02-stack-infra.md   # NEW: stack/infra/VENDOR selection (preferences + merit criteria + abstraction)
 │   ├── 03-contracts.md     # distilled kickstart: contract dimensions + templates
 │   ├── 04-contracts-audit.md  # distilled contracts-audit + security-design review
+│   ├── 04b-design.md       # NEW: conditional design stage — design system, UX flows, aesthetic direction
 │   ├── 05-tickets.md       # ticket derivation from contracts + tickets-audit checks
 │   ├── 06-coding-run.md    # distilled coding-run wave logic
 │   ├── 07-codebase-audit.md   # distilled 27-dimension audit + remediation-ticket format
@@ -97,13 +98,39 @@ failure the improve loop runs up to N times, then proceeds-with-flag.
 |---|-------|---------------------------|------|---------------|
 | 0 | **Init** | orchestrator | — | target dir, `git init`, `.one-shot/run-state.json`, `DECISIONS.md` |
 | 1 | **PRD** | `prd` skill (autonomous) | PRD quality judge (10-dim rubric) | `docs/architecture/01-product/{definition,roadmap,market-analysis}.md` |
-| 2 | **Stack & infra** | NEW | stack-fit / cost / license audit | `docs/STACK.md`, `docs/architecture/adr/*` |
-| 3 | **Contracts** | `kickstart` (autonomous) | contracts-audit + security-design review | `docs/architecture/**` *(excludes 01-product + adr — pre-owned by stages 1–2)*, `AGENTS.md`, `CLAUDE.md`, `docs/TICKETS.md`, `docs/LOGBOOK.md` |
-| 4 | **Derive tickets** | tickets-and-logbook | tickets-audit — *pre-code scope*: format, dependency sanity, contract fidelity | implementation tickets in `docs/TICKETS.md` |
-| 5 | **Implement** | `coding-run` (multi-wave) | build + tests/CI green **+ tickets-audit re-sync between waves** | source code, per-ticket commits |
-| 6 | **Code audit** | `codebase-audit` (27 dims) | — (produces findings) | `docs/audits/**`, remediation tickets |
-| 7 | **Remediate** | `coding-run` on remediation tickets | re-audit until clean or N | fixes, commits |
-| 8 | **Finish** | orchestrator | — | final report, DECISIONS.md queue, LOGBOOK summary |
+| 2 | **Stack, infra & vendors** | NEW | stack-fit / cost / license + vendor-selection audit | `docs/STACK.md`, `docs/architecture/adr/*` |
+| 3 | **Contracts** | `kickstart` (autonomous) | contracts-audit + security-design review | `docs/architecture/**` *(excludes 01-product + adr — pre-owned)*, `AGENTS.md`, `CLAUDE.md`, `docs/TICKETS.md`, `docs/LOGBOOK.md` |
+| 4 | **Design** *(conditional — UI projects only)* | NEW (frontend-design, web-design-guidelines, tailwind-design-system, composition-patterns) | design/UX review | `docs/architecture/04-design-system/*` (tokens, components), UX flows, aesthetic-direction ADR |
+| 5 | **Derive tickets** | tickets-and-logbook | tickets-audit — *pre-code scope*: format, dependency sanity, contract fidelity | implementation tickets in `docs/TICKETS.md` |
+| 6 | **Implement** | `coding-run` (multi-wave) | build + tests/CI green **+ tickets-audit re-sync between waves** | source code, per-ticket commits |
+| 7 | **Code audit** | `codebase-audit` (27 dims) | — (produces findings) | `docs/audits/**`, remediation tickets |
+| 8 | **Remediate** | `coding-run` on remediation tickets | re-audit until clean or N | fixes, commits |
+| 9 | **Finish** | orchestrator | — | final report, DECISIONS.md queue, LOGBOOK summary |
+
+**Vendor selection (no baked-in favoritism).** Stage 2 chooses third-party vendors (payments, auth,
+email/SMS, DB, blob storage, search, analytics…) by **merit, not default**, in three layers:
+1. an *optional* preferences/constraints input the run honors if present — pinned vendors, region /
+   data-residency, open-source/self-hostable bias, budget ceiling, "avoid X" — and decides
+   autonomously if absent (no stop);
+2. **criteria-driven selection** per capability — enumerate 2–3 real candidates and pick on
+   **fit → lowest MVP-scale cost → easiest infra**, plus regional fit and license/lock-in, recording
+   the comparison in an ADR as an overridable `[[DECISION]]`;
+3. **abstraction layers** (ports/adapters) for replaceable vendors (PaymentProvider, Mailer,
+   AuthProvider, BlobStore…) wired by config, so a choice is reversible without a rewrite.
+
+Cloudflare is a frequent winner on cost/ease for the infra layer but must *win* the comparison, not
+be assumed. Lock-in is allowed when it's genuinely best — but it's then a logged, reasoned decision,
+not an accident.
+
+**Design stage (conditional).** A distinct stage between Contracts and Derive-tickets, run only when
+the project has a UI surface (web/mobile); skipped for CLI/API/library projects (marked `done` with
+`notes: "skipped — no UI surface"`). It produces an **aesthetic direction** (distinctive, not
+generic-AI — from `frontend-design`), a **design system** (tokens, type scale, color, spacing,
+component specs — from `web-design-guidelines` / `tailwind-design-system` / `composition-patterns`),
+and **UX flows** for the PRD's key use cases — all as code/specs, not image mockups (there's no human
+to approve mockups, and the code is the realization). Gated by a design/UX review (distinctive?
+usable? accessible? consistent?). Tickets and implementation then build *to* the design system rather
+than improvising, keeping the UI coherent across waves.
 
 **PRD↔kickstart division (hard ownership boundary — no overlap):** the PRD stage is the *sole* owner
 of `docs/architecture/01-product/*` (definition.md, roadmap.md, market-analysis.md). It does PRD work
@@ -184,6 +211,7 @@ context — this is what lets a large project run without exhausting the main co
     "prd":         { "status": "done", "gate": { "score": 4.6, "threshold": 4.0, "iterations": 1, "passed": true }, "artifacts": ["docs/architecture/01-product/definition.md", "..."] },
     "stack_infra": { "status": "done", "gate": { "passed": true, "iterations": 2 }, "artifacts": ["docs/STACK.md"] },
     "contracts":   { "status": "in_progress" },
+    "design":      { "status": "pending" },
     "tickets":     { "status": "pending" },
     "implement":   { "status": "pending" },
     "code_audit":  { "status": "pending" },
@@ -251,30 +279,43 @@ rules**, which is also why the shared skill is safe for anyone to run.
 
 ---
 
-## 8. The new component — stack & infra (stage 2)
+## 8. The new component — stack, infra & vendors (stage 2)
 
-The only net-new logic; everything else is distilled from existing skills.
+Net-new logic (everything else is distilled). This is where the **no-baked-in-favoritism** vendor
+model lives.
 
 **Procedure:**
 1. **Extract technical drivers** from the PRD: surfaces (web/mobile/API/CLI), scale, data shape,
-   realtime needs, auth, compliance, budget ceiling.
-2. **Map to a Cloudflare-first stack** where it fits: Pages/Workers (web + edge compute), D1
-   (relational), KV (cache/config), R2 (blob storage), Durable Objects (stateful/realtime), Queues
-   (async), Workers AI (inference). Choose **alternatives where CF doesn't fit** — e.g. heavy
-   relational → Postgres (Neon/Hyperdrive); native mobile → Swift/Kotlin; ML-heavy → Python.
-3. **Select languages/frameworks** by fit (e.g. Next.js on Pages, Hono on Workers).
-4. **Choose dependencies license-aware:** record each dependency's license; flag
-   GPL/AGPL/SSPL/commercial; prefer permissive (MIT/Apache-2.0/BSD/ISC). A product meant to ship
-   must not inherit a license landmine.
-5. **Optimize for ~$0 MVP cost:** free tiers + scale-to-zero; explicitly note the **cost cliffs**
-   (the scale at which each service starts to bill).
-6. **Output** `docs/STACK.md` + one ADR per major locked decision, with pricing/limits
-   **live-verified** (fetch current vendor pages, cite + date) — the same anti-staleness discipline
-   built into the `prd` research mode.
+   realtime, auth, compliance, budget ceiling. Also read any optional preferences/constraints the
+   run was given (pinned vendors, region/data-residency, open-source bias, "avoid X").
+2. **Choose the infra/compute/storage layer.** Cloudflare is a strong candidate where it fits
+   (Pages/Workers, D1, KV, R2, Durable Objects, Queues, Workers AI) — but it must *win* on cost/ease,
+   not be assumed. Choose alternatives where CF doesn't fit (heavy relational → Postgres; native
+   mobile → Swift/Kotlin; ML-heavy → Python).
+3. **Select third-party vendors by merit, not default** (payments, auth, email/SMS, DB, blob storage,
+   search, analytics…). Per capability: honor any pinned preference; else enumerate 2–3 real
+   candidates and pick on **fit → lowest MVP-scale cost → easiest infra**, plus regional fit and
+   license/lock-in. Record the comparison in an ADR as an overridable `[[DECISION]]`. No automatic
+   Stripe-over-others / Neon-over-Supabase / WorkOS-over-Clerk / Resend-over-Postmark favoritism.
+4. **Add abstraction layers for replaceable vendors** (PaymentProvider, Mailer, AuthProvider,
+   BlobStore…) wired by config, so a vendor choice is reversible without a rewrite. Pragmatic —
+   classic swappable services always; a deeply-integrated DB may not be worth fully abstracting.
+5. **Select languages/frameworks** by fit (e.g. Next.js on Pages, Hono on Workers); bias to one
+   language where reasonable.
+6. **Choose dependencies license-aware:** record each dependency's license; flag GPL/AGPL/SSPL/
+   commercial; prefer permissive (MIT/Apache-2.0/BSD/ISC). A product meant to ship must not inherit a
+   license landmine.
+7. **Optimize for ~$0 MVP cost:** free tiers + scale-to-zero; note the **cost cliffs** (scale at
+   which each service starts to bill).
+8. **Output** `docs/STACK.md` + one ADR per major locked decision (stack and each vendor), with
+   pricing/limits **live-verified** (fetch current vendor pages, cite + date) — the same
+   anti-staleness discipline built into the `prd` research mode.
 
-**Gate (stack-fit / cost / license audit):** Does the stack satisfy every PRD requirement? Any
-license that blocks commercial distribution? Any cost cliff hit at MVP scale? Any materially
-simpler/cheaper option overlooked? Findings feed the improve loop.
+**Gate (stack-fit / cost / license / vendor audit):** Does the stack satisfy every PRD requirement?
+Was each vendor chosen on merit (fit/cost/ease) with the comparison recorded, honoring stated
+preferences? Any license that blocks distribution? Any cost cliff at MVP scale? Any materially
+simpler/cheaper option overlooked? Are replaceable vendors behind an abstraction? Findings feed the
+improve loop.
 
 ---
 
@@ -283,9 +324,10 @@ simpler/cheaper option overlooked? Findings feed the improve loop.
 | Reference | Distilled from | Re-sync when |
 |-----------|----------------|--------------|
 | `01-prd.md` | author's `prd` skill (SKILL.md + research-mode.md + quality-rubric) **+ `kickstart`'s contract format/template** (product contracts must match the architecture-tree format) | prd or kickstart format changes |
-| `02-stack-infra.md` | **new** (may borrow from `stack-fit-audit`) | — |
+| `02-stack-infra.md` | **new** — stack/infra + merit-based vendor selection + abstraction (may borrow from `stack-fit-audit`) | — |
 | `03-contracts.md` | `kickstart` (contract-template, contract-dimensions, bootstrap-files) | kickstart changes |
 | `04-contracts-audit.md` | `contracts-audit` skill | contracts-audit changes |
+| `04b-design.md` | **new** — `frontend-design` + `web-design-guidelines` + `tailwind-design-system` + `composition-patterns` (+ `usability-is-existence`, `frontend-ux-audit` for the gate) | any of those change |
 | `05-tickets.md` | `tickets-and-logbook` + `tickets-audit` | either changes |
 | `06-coding-run.md` | `/coding-run` command **+ `code-review` + `security-review` skills** (distill the wave-review essentials it invokes, for self-containment) | coding-run, code-review, or security-review change |
 | `07-codebase-audit.md` | `codebase-audit` skill (S:/agents/skills/codebase-audit) | codebase-audit changes |

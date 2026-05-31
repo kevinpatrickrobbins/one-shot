@@ -9,6 +9,7 @@
     "prd":         { "status": "pending" },
     "stack_infra": { "status": "pending" },
     "contracts":   { "status": "pending" },
+    "design":      { "status": "pending" },
     "tickets":     { "status": "pending" },
     "implement":   { "status": "pending" },
     "code_audit":  { "status": "pending" },

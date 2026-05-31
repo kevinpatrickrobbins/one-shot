@@ -7,7 +7,7 @@ Exits 0 and prints OK on success; exits 1 with the first error otherwise.
 import json
 import sys
 
-STAGES = ["init", "prd", "stack_infra", "contracts", "tickets",
+STAGES = ["init", "prd", "stack_infra", "contracts", "design", "tickets",
           "implement", "code_audit", "remediate", "finish"]
 STATUSES = {"pending", "in_progress", "done", "flagged", "blocked"}
 

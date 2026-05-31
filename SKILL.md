@@ -28,6 +28,10 @@ want built end-to-end.
 2. **Resolve the target dir.** Use the provided one, else a new subdirectory named from the concept
    slug. If it already contains `.one-shot/run-state.json`, this is a **resume** — skip Init and let
    the engine re-enter at the first incomplete stage.
+3. **Capture optional preferences (non-blocking).** If the brief or a `.one-shot/preferences.md`
+   states vendor/stack constraints — pinned vendors, region / data-residency, open-source bias,
+   budget ceiling, "avoid X" — record them for stage 2 (`references/02-stack-infra.md`), which
+   honors them. Absent → stage 2 selects on merit. Never block on their absence.
 
 ## Stage 0 — Init
 
@@ -59,12 +63,13 @@ completion. Decisions a human would normally make are deferred or blocked-and-qu
 |------|------|
 | `references/00-orchestration.md` | the run loop, run-state, gate policy, dispatch table, finish report |
 | `references/01-prd.md` | stage 1 — research-backed PRD (sole owner of `01-product/*`) |
-| `references/02-stack-infra.md` | stage 2 — ~$0, Cloudflare-first, license-aware stack + ADRs |
+| `references/02-stack-infra.md` | stage 2 — ~$0 stack/infra + merit-based vendor selection + abstraction; ADRs |
 | `references/03-contracts.md` | stage 3 — architecture contracts + operational substrate |
 | `references/04-contracts-audit.md` | stage 3 gate — audit the contracts |
-| `references/05-tickets.md` | stage 4 + the tickets-audit procedure (scopes: pre-code / delta / full) |
-| `references/06-coding-run.md` | stages 5 & 7 — wave implementation + per-wave review |
-| `references/07-codebase-audit.md` | stage 6 — 27-dimension code audit |
+| `references/04b-design.md` | stage 4 — design system + UX flows + aesthetic (conditional — UI only) |
+| `references/05-tickets.md` | stage 5 + the tickets-audit procedure (scopes: pre-code / delta / full) |
+| `references/06-coding-run.md` | stages 6 & 8 — wave implementation + per-wave review |
+| `references/07-codebase-audit.md` | stage 7 — 27-dimension code audit |
 | `references/08-decisions-ledger.md` | how decisions are deferred or blocked |
 
 ## Safety (non-negotiable)

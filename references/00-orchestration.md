@@ -16,7 +16,7 @@ subagents, so a large project never exhausts the orchestrator's context.
 
 ```
 1. Load .one-shot/run-state.json (or create it from the template on first run).
-2. Find the first stage whose status is not `done`/`flagged` → the current stage. When stages 0–7
+2. Find the first stage whose status is not `done`/`flagged` → the current stage. When stages 0–8
    are all `done`/`flagged`, the current stage is `finish`; run it (§8) and mark it `done`. The run
    ends when `finish` is `done`.
 3. Run the current stage. **`init` (Stage 0, in SKILL.md) and `finish` (§8) are run inline by the
@@ -66,13 +66,19 @@ records them in run-state, a resumed run does not redo completed stages.
 |---|-----|------|
 | 0 | `init` | Initialize repo + run-state + DECISIONS.md |
 | 1 | `prd` | Product definition (PRD) |
-| 2 | `stack_infra` | Stack & infrastructure selection |
+| 2 | `stack_infra` | Stack, infrastructure & vendor selection |
 | 3 | `contracts` | Architecture contracts + operational substrate |
-| 4 | `tickets` | Derive implementation tickets |
-| 5 | `implement` | Implement tickets (wave loop) |
-| 6 | `code_audit` | Codebase audit |
-| 7 | `remediate` | Remediate audit findings |
-| 8 | `finish` | Final report |
+| 4 | `design` | Design system + UX flows + aesthetic direction (**conditional — UI projects only**) |
+| 5 | `tickets` | Derive implementation tickets |
+| 6 | `implement` | Implement tickets (wave loop) |
+| 7 | `code_audit` | Codebase audit |
+| 8 | `remediate` | Remediate audit findings |
+| 9 | `finish` | Final report |
+
+**Conditional stages.** `design` runs only when the project has a UI surface (web/mobile). For a
+CLI / API / library, the orchestrator marks it `done` immediately with
+`notes: "skipped — no UI surface"` (determined from the PRD surfaces + the stage-2 stack) and moves
+on. A skipped stage is `done`, not a new status.
 
 ---
 
@@ -140,9 +146,10 @@ threshold.
 |-------|-----------|--------|------------------|
 | `init` | SKILL.md Stage 0 (inline) | concept, target dir | — |
 | `prd` | `01-prd.md` | concept | PRD judge · mean ≥ 4.0, no dim < 3 |
-| `stack_infra` | `02-stack-infra.md` | PRD | stack-fit/cost/license audit · all PRD reqs met, no disallowed license, no MVP-scale cost cliff |
+| `stack_infra` | `02-stack-infra.md` | PRD | stack-fit/cost/license/vendor audit · reqs met, vendors chosen on merit, no disallowed license, no MVP-scale cost cliff |
 | `contracts` | `03-contracts.md` (+ `04-contracts-audit.md` for the gate) | PRD, STACK.md, ADRs | contracts-audit + security-design · zero high-severity findings |
-| `tickets` | `05-tickets.md` | contracts | tickets-audit (`scope=pre-code`) · no format/dep/fidelity errors |
+| `design` *(conditional — UI only)* | `04b-design.md` | PRD, contracts | design/UX review · distinctive, usable, accessible, consistent |
+| `tickets` | `05-tickets.md` | contracts, design | tickets-audit (`scope=pre-code`) · no format/dep/fidelity errors |
 | `implement` | `06-coding-run.md` | tickets, contracts | per wave: build + tests/CI green; see §7 wave loop |
 | `code_audit` | `07-codebase-audit.md` | code | produces findings → remediation tickets (no pass/fail; gates at remediate) |
 | `remediate` | `06-coding-run.md` + `07-codebase-audit.md` | remediation tickets | re-audit · zero critical/high (or cycle budget hit → RISKs) |
@@ -176,7 +183,7 @@ finding still open after that becomes a RISK rather than looping forever. After 
 
 ## 8. Finish (stage 8) — final report
 
-`finish` is selected like any stage (it is the first non-`done` stage once 0–7 are `done`/`flagged`),
+`finish` is selected like any stage (it is the first non-`done` stage once 0–8 are `done`/`flagged`),
 but the orchestrator runs it **inline** rather than dispatching it. It writes the final report and a
 closing LOGBOOK entry, then marks `finish` `done` — which ends the run.
 
